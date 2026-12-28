@@ -2,7 +2,7 @@ import type { El, FileData } from './types';
 import { bounds, center, grow, union } from './geom';
 import { css, fontCss, fontOf, line, muted } from './look';
 import { ink, PathText } from './ink';
-import { picture, type Env } from './paint';
+import { labelOf, picture, type Env } from './paint';
 import { baseline, LINE, widthIn } from './text';
 import { readAs } from './files';
 import { FACES } from './faces';
@@ -24,7 +24,6 @@ export async function svg(els: El[], env: Env, files: Map<string, FileData>) {
     if (el.type === 'text') {
       const font = fontOf(el), size = el.fontSize ?? 20, lh = el.lineHeight ?? LINE, align = el.textAlign ?? 'left', base = baseline(font, size, lh);
       fonts.add(font);
-      if (host?.points) body.push(`<rect x="-4" width="${n(el.width + 8)}" height="${n(el.height)}" fill="${env.background}"/>`);
       if (!host && el.customData?.back) body.push(`<rect x="-4" y="-2" width="${n(el.width + 8)}" height="${n(el.height + 4)}" rx="6" fill="${safe(css(el.customData.back))}"/>`);
       (el.text ?? '').split('\n').forEach((t, i) => { const x = align === 'left' ? 0 : (el.width - widthIn(t, font, size)) * (align === 'center' ? .5 : 1); body.push(`<text xml:space="preserve" x="${n(x)}" y="${n(i * size * lh + base)}" style="font:${safe(fontCss(font, size))}" fill="${css(el.strokeColor)}">${safe(t)}</text>`); });
     } else if (el.type === 'image') {
@@ -39,7 +38,9 @@ export async function svg(els: El[], env: Env, files: Map<string, FileData>) {
     }
     const frame = el.frameId ? env.get(el.frameId) : undefined, clip = frame && !defs.some(d => d.includes(`id="f-${safe(frame.id)}"`));
     if (clip) defs.push(`<clipPath id="f-${safe(frame.id)}"><rect x="${n(frame.x)}" y="${n(frame.y)}" width="${n(frame.width)}" height="${n(frame.height)}" rx="8"/></clipPath>`);
-    const g = `<g transform="translate(${n(el.x)} ${n(el.y)})${turn}"${el.opacity < 100 ? ` opacity="${el.opacity / 100}"` : ''}>${body.join('')}</g>`;
+    const label = labelOf(el, env), id = 'l-' + safe(el.id);
+    if (label) { const r = box[2] - box[0], h = box[3] - box[1]; defs.push(`<clipPath id="${id}"><path clip-rule="evenodd" d="M${n(box[0])} ${n(box[1])}h${n(r)}v${n(h)}h${n(-r)}ZM${n(label.x - 6)} ${n(label.y - 1)}h${n(label.width + 12)}v${n(label.height + 2)}h${n(-label.width - 12)}Z"/></clipPath>`); }
+    const inner = `<g transform="translate(${n(el.x)} ${n(el.y)})${turn}"${el.opacity < 100 ? ` opacity="${el.opacity / 100}"` : ''}>${body.join('')}</g>`, g = label ? `<g clip-path="url(#${id})">${inner}</g>` : inner;
     out.push(frame ? `<g clip-path="url(#f-${safe(frame.id)})">${g}</g>` : g);
   }
   const faces = await Promise.all([...fonts].filter(f => FACES[f]).map(async f => `@font-face{font-family:"${f}";src:url(${await readAs(await (await fetch(FACES[f]!)).blob())})}`));

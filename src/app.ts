@@ -4,7 +4,7 @@ import { View } from './view';
 import { Renderer } from './render';
 import { Editor } from './editor';
 import { bounds, overlaps, union } from './geom';
-import { css, stroke, swatch, theme, colorOf, COLORS, type Color } from './look';
+import { paper, css, stroke, swatch, theme, colorOf, COLORS, type Color } from './look';
 import { follow } from './links';
 import { forgetMetrics, settle } from './text';
 import { clip, picture, forgetInk, UI, type Env } from './paint';
@@ -94,7 +94,7 @@ async function need(els: El[]) {
 }
 const fetchImages = (els: El[]) => void need(els).then(any => { if (any) renderer.refresh(); });
 
-const thumbKey = (id: string) => id + (theme.dark ? '|dark' : '|light');
+const thumbKey = (id: string) => id + (theme.dark ? '|dark|neat' : '|light|neat');
 const drawThumb = (els: El[], background: string) => {
   const map = new Map(els.map(el => [el.id, el])), shown = els.filter(el => !el.isDeleted && el.type !== 'comment'), box = union(shown.map(bounds)), pad = Math.max(box[2] - box[0], (box[3] - box[1]) * 1.6, 300) * .07;
   return picture(shown, [box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad], 640, 400, { ...env, get: id => map.get(id), background: css(background) }, css(background));
@@ -377,7 +377,7 @@ export async function pasteText(text: string, at = spot()) {
   }
   if (/^\s*(```|---|%%|graph|flowchart)/.test(text)) {
     const m = await import('./mermaid');
-    if (m.isMermaid(text)) { await document.fonts.load(`700 20px "${editor.next.font}"`); insert(m.build(text, editor.next.font), editor.middle()); editor.reveal(scene.picked()); return; }
+    if (m.isMermaid(text)) { await document.fonts.load(`700 20px "${editor.next.font}"`); insert(m.build(text, editor.next.font, editor.next.wobble), editor.middle()); editor.reveal(scene.picked()); return; }
   }
   if (!text.trim()) return;
   const el = editor.base('text') as El, n = editor.next, t = { ...el, text, originalText: text.trimEnd(), fontSize: n.size, fontFamily: 5, customData: { font: n.font }, textAlign: 'left', verticalAlign: 'top', containerId: null, lineHeight: 1.25, autoResize: true, backgroundColor: 'transparent', opacity: 100, strokeColor: stroke(n.color), x: at[0], y: at[1] } as El;
@@ -526,12 +526,19 @@ function wire(s: Scene, v: View) {
   };
 }
 let viewTimer: ReturnType<typeof setTimeout> | undefined;
-const retheme = (dark: boolean) => { theme.dark = dark; if (renderer) { env.background = css(current()?.background ?? '#ffffff'); fresh.clear(); document.documentElement.style.setProperty('--page', active === scene ? env.background : 'var(--desk)'); renderer.refresh(); if (get().mode === 'overview') void loadThumbs(); } };
+const media = matchMedia('(prefers-color-scheme: dark)');
+export function flipTheme() {
+  const dark = !theme.dark;
+  try { if (dark === media.matches) localStorage.removeItem('canvas-theme'); else localStorage.setItem('canvas-theme', dark ? 'dark' : 'light'); } catch {}
+  retheme(dark);
+}
+const showTheme = () => { document.documentElement.dataset.theme = theme.dark ? 'dark' : 'light'; document.querySelector('meta[name=theme-color]')?.setAttribute('content', paper()); set({ dark: theme.dark, epoch: get().epoch + 1 }); };
+const retheme = (dark: boolean) => { theme.dark = dark; showTheme(); if (renderer) { env.background = css(current()?.background ?? '#ffffff'); fresh.clear(); document.documentElement.style.setProperty('--page', active === scene ? env.background : 'var(--desk)'); renderer.refresh(); if (get().mode === 'overview') void loadThumbs(); } };
 
 export function mount(host: HTMLElement) {
-  const media = matchMedia('(prefers-color-scheme: dark)');
-  theme.dark = media.matches;
-  media.addEventListener('change', e => retheme(e.matches));
+  theme.dark = document.documentElement.dataset.theme === 'dark';
+  showTheme();
+  media.addEventListener('change', e => { if (!localStorage.getItem('canvas-theme')) retheme(e.matches); });
   renderer = new Renderer(host, scene, view, env);
   editor = new Editor(host, scene, view, renderer);
   editor.copier = copyOf;

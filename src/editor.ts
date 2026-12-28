@@ -14,7 +14,7 @@ import { get, set, type Ends, type Picked, type Tool } from './state';
 type Move = PointerEvent | MouseEvent;
 interface Act { move(p: Pt, e: Move): void; up(p: Pt, e: Move): void; stop?(): void }
 type Grip = { kind: 'size'; x: -1 | 0 | 1; y: -1 | 0 | 1 } | { kind: 'turn' } | { kind: 'point'; i: number } | { kind: 'mid'; i: number };
-interface Defaults { color: Color; fill: 'none' | 'solid' | 'hatch'; back: string | null; slop: Slop; style: Style; path: Path | null; ends: Ends; width: number; font: string; size: number }
+interface Defaults { color: Color; fill: 'none' | 'solid' | 'hatch'; back: string | null; wobble: Slop; style: Style; path: Path | null; ends: Ends; width: number; font: string; size: number }
 const after = (key: string) => generateKeyBetween(key, null);
 export const WIDTHS = [1, 2, 4];
 const EDGE = 4;
@@ -22,7 +22,7 @@ const TURN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://w
 
 export class Editor {
   tool: Tool = 'select';
-  next: Defaults = { color: 'ink', fill: 'none', back: null, slop: 1, style: 'pencil', path: null, ends: 'arrow', width: 2, font: 'Gaegu', size: 16 };
+  next: Defaults = { color: 'ink', fill: 'none', back: null, wobble: 0, style: 'pencil', path: null, ends: 'arrow', width: 2, font: 'Gaegu', size: 16 };
   space = false;
   inGroup: string | null = null;
   pins = new Set<string>();
@@ -411,7 +411,7 @@ export class Editor {
     const el = create(type, { strokeColor: stroke(n.color), backgroundColor: bg, fillStyle: n.fill === 'hatch' ? 'hachure' : 'solid', strokeWidth: n.width, index: this.scene.nextIndex() });
     if (type === 'text') return el;
     const out = { ...el, ...styled(el, n.style) };
-    return type === 'freedraw' ? out : { ...out, ...sloppy(out, n.slop) };
+    return type === 'freedraw' ? out : { ...out, ...sloppy(out, n.wobble) };
   }
   private shaping(p: Pt, type: string): Act {
     const el = this.base(type) as El;
@@ -561,7 +561,6 @@ export class Editor {
     s.whiteSpace = fixed ? 'pre-wrap' : 'pre'; s.textAlign = el.textAlign ?? 'left'; s.color = css(el.strokeColor);
     s.transformOrigin = `${w / 2}px ${el.height / 2}px`;
     s.transform = `translate(${sx - w / 2 * (1 - z)}px,${sy - el.height / 2 * (1 - z)}px) scale(${z}) rotate(${el.angle}rad)`;
-    s.background = host && isLinear(host) ? paper() : 'none';
   }
   get writing() { return !!this.edit; }
   finish() {
@@ -625,8 +624,8 @@ export class Editor {
   toggleFill() { const p = this.summary(); this.setFill((p?.fill ?? this.next.fill) === 'none' ? 'solid' : 'none'); }
   private drawn = (el: El) => isShape(el) || isLinear(el) || el.type === 'freedraw';
   setStyle(s: Style) { this.keep({ style: s }); this.look(el => this.drawn(el) ? styled(el, s) : null); }
-  setSlop(slop: Slop) { this.keep({ slop }); this.look(el => isShape(el) || isLinear(el) ? sloppy(el, slop) : null); }
-  cycleSlop() { this.setSlop(((this.summary()?.slop ?? this.next.slop) + 1) % 3 as Slop); }
+  setSlop(slop: Slop) { this.keep({ wobble: slop }); this.look(el => isShape(el) || isLinear(el) ? sloppy(el, slop) : null); }
+  cycleSlop() { this.setSlop(((this.summary()?.slop ?? this.next.wobble) + 1) % 3 as Slop); }
   setWidth(w: number) { this.keep({ width: w }); this.look(el => this.drawn(el) ? { strokeWidth: el.customData?.marker ? w * 7 : w } : null); }
   setPath(path: Path) {
     this.keep({ path });

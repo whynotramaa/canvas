@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#161618" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="A fast whiteboard you drive from the keyboard. It opens Excalidraw files and needs no account.">
+<script>document.documentElement.dataset.theme = localStorage.getItem('canvas-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')</script>
 <title>Canvas</title>
 <link rel="icon" href="./icon.png" type="image/png" sizes="64x64">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">

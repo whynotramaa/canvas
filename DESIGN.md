@@ -69,7 +69,7 @@ Haffer, Matter, Apple Garamond and Behind The Nineties load from the computer, n
 | Setting | Choices |
 |---|---|
 | Style | Pencil, pen, highlighter, dashed |
-| Sloppiness | Neat, sketchy, sloppy |
+| Sloppiness | Neat (default, no line or shape is squiggly unless chosen), sketchy, sloppy |
 | Path | Straight (default, also between shapes and in pasted charts), curve, elbow |
 | Ends | None, arrow, both |
 | Width | Thin, medium, bold |
@@ -92,6 +92,8 @@ A file may use a line style that is not in this table, such as a dotted line. Ca
 ### Drawing colours
 
 There are seven: ink, gray, blue, green, amber, red and violet. Each has a stroke and a matching pale fill. The background is chosen apart from the line: no fill, one of six pale colours, or any colour of your own. Shapes, text, frames and the page can have one. The highlighter is yellow unless you choose another colour.
+
+Canvas follows the system theme until someone uses the sun or moon button beside Search, the menu item or `Alt` + `T`. Choosing the system's own theme again goes back to following it.
 
 A file always stores the light value. Dark mode changes the colour only on screen. For any other colour, such as one from an Excalidraw file, dark mode flips the lightness and keeps the hue.
 
@@ -207,6 +209,7 @@ Repeat `Alt` + `W`, `A`, `R` or `X` to move to the next font in that group. Whil
 | Comment | `Alt` + `C` |
 | Rename page | `F2` |
 | Tag pages, in the overview | `#` |
+| Light or dark | `Alt` + `T` |
 | Menu | `Alt` + `Q` |
 | Zoom in | `+` |
 | Zoom out | `-` |

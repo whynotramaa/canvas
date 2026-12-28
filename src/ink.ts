@@ -39,10 +39,10 @@ function sample(points: Pt[], step = 9): Pt[] {
   if (points.length) out.push(points.at(-1)!);
   return out;
 }
-function strands(points: Pt[], w: number, taper: number, rnd: () => number, inner: Pen, outer: Pen) {
+function strands(points: Pt[], w: number, taper: number, rnd: () => number, inner: Pen, outer: Pen, loose: number) {
   const p = sample(points), last = p.length - 1, count = Math.max(3, Math.min(14, Math.round(w * 2.2 + .4)));
   if (last < 1) return;
-  const phase = rnd() * 6, sway = .25 + rnd() * .25, nx = new Float32Array(p.length), ny = new Float32Array(p.length), ease = new Float32Array(p.length);
+  const phase = rnd() * 6, sway = (.25 + rnd() * .25) * loose, nx = new Float32Array(p.length), ny = new Float32Array(p.length), ease = new Float32Array(p.length);
   for (let i = 0; i <= last; i++) {
     const a = p[Math.max(0, i - 1)]!, b = p[Math.min(last, i + 1)]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     nx[i] = (a[1] - b[1]) / l; ny[i] = (b[0] - a[0]) / l; ease[i] = Math.min(1, Math.min(i, last - i) * 9 / taper);
@@ -164,7 +164,7 @@ export function ink<T extends Pen>(el: El, fine: boolean, make: () => T): (Layer
     polyline(add(false, 0), getStroke(points, { size: Math.max(2, s * 2.4), thinning: .55, smoothing: .5, streamline: .45, simulatePressure: el.simulatePressure ?? !el.pressures?.length, last: true }) as Pt[], true);
     return out;
   }
-  let spines = body(el, slop > 0 || rough && fine, rnd);
+  let spines = body(el, slop > 0, rnd);
   const solids: Pt[][] = [], heads: Spine[] = [];
   if (isLinear(el) && spines[0]!.points.length > 1) {
     const path = spines[0]!.points, scale = s <= 1 ? .85 : s <= 2 ? 1 : 1.35;
@@ -179,7 +179,7 @@ export function ink<T extends Pen>(el: El, fine: boolean, make: () => T): (Layer
     const w = s <= 1 ? s : s * 1.4 - .4;
     if (fine) {
       const inner = add(false, .9, .92), outer = add(false, .75, .78);
-      for (const { points, taper } of [...spines, ...heads]) strands(points, w, taper, rnd, inner, outer);
+      for (const { points, taper } of [...spines, ...heads]) strands(points, w, taper, rnd, inner, outer, level || el.type === 'freedraw' ? 1 : 0);
     } else { const path = add(false, w * .9, .9); for (const { points } of [...spines, ...heads]) polyline(path, points); }
   } else {
     const dash = el.strokeStyle === 'dashed' ? [6 + s, 5 + s] : el.strokeStyle === 'dotted' ? [.1, 4 + s * 1.5] : null;

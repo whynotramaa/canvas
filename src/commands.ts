@@ -50,6 +50,7 @@ export const COMMANDS: Command[] = [
   { name: 'Search', keys: 'Ctrl K', also: '/', section: 'Pages and view', hide: false, run: () => toggle('search') },
   { name: 'Share', keys: 'Alt U', section: 'Pages and view', when: page, run: () => toggle('share') },
   { name: 'Comment', keys: 'Alt C', section: 'Pages and view', when: page, run: () => app.comment() },
+  { name: 'Light or dark', keys: 'Alt T', section: 'Pages and view', find: 'Light or dark mode theme', run: () => app.flipTheme() },
   { name: 'Menu', keys: 'Alt Q', section: 'Pages and view', run: () => toggle('menu') },
   { name: 'Zoom in', keys: '+', section: 'Pages and view', run: () => ed().view.zoom(1.25) }, { name: 'Zoom out', keys: '-', section: 'Pages and view', run: () => ed().view.zoom(.8) },
   { name: 'Back to content', keys: '', when: () => page() && get().away, run: () => app.fit() },

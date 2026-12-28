@@ -19,7 +19,7 @@ function Act({ name, icon, cls = '', on, off, open, text }: { name: string; icon
 }
 const Sep = ({ cls = '' }) => <i className={'sep ' + cls} />;
 
-const drawn = (points: Pt[], width: number, seed = 7, slop = 0) => ink(create('line', { seed, points, strokeWidth: width, width: 1, height: 1, customData: { slop } }), true, () => new PathText()).map((l, i) => <path key={i + width + ':' + points[0]} d={l.path.d} strokeWidth={l.width} opacity={l.alpha} />);
+const drawn = (points: Pt[], width: number, seed = 7, slop = 0) => ink(create('line', { seed, points, strokeWidth: width, width: 1, height: 1, customData: { wobble: slop } }), true, () => new PathText()).map((l, i) => <path key={i + width + ':' + points[0]} d={l.path.d} strokeWidth={l.width} opacity={l.alpha} />);
 const G = ({ children }: { children: ReactNode }) => <svg className="g" viewBox="0 0 56 24" aria-hidden="true">{children}</svg>;
 const wave: Pt[] = Array.from({ length: 12 }, (_, i) => [6 + i * 4, 12 - Math.sin(i / 11 * Math.PI * 2) * 5]);
 const bend: Pt[] = Array.from({ length: 11 }, (_, i) => { const t = i / 10; return [8 + 40 * t, 19 - 14 * (t * t * (3 - 2 * t))]; });
@@ -114,6 +114,7 @@ function MenuCard() {
     <Rule />
     {page && <><Item name="Rename page" run={() => set({ panel: 'rename' })} /><Item text="Tags" run={() => set({ panel: 'tags' })} /><Item name="Page background" /></>}
     <Item name="Tidy" />{page && <><Item name="Comment" run={() => app.comment()} /><Item name="Version history" /></>}
+    <Item name="Light or dark" text={get().dark ? 'Light mode' : 'Dark mode'} />
     <Item name="All shortcuts" run={() => set({ panel: 'keys' })} />
     {page && <><Rule /><Item name="Delete this page" danger /></>}
   </Card>;
@@ -165,7 +166,7 @@ function Undo({ cls }: { cls: string }) {
   return <div className={cls}><Act name="Undo" icon="undo" off={!undo} /><Act name="Redo" icon="redo" off={!redo} /></div>;
 }
 function Head() {
-  const mode = use(s => s.mode), name = use(s => s.name), panel = use(s => s.panel), shared = use(s => s.shared), people = use(s => s.people), tag = use(s => s.tag);
+  const mode = use(s => s.mode), name = use(s => s.name), panel = use(s => s.panel), shared = use(s => s.shared), people = use(s => s.people), tag = use(s => s.tag), dark = use(s => s.dark);
   const page = mode === 'page';
   return <header className="strip">
     <div className="card tray">
@@ -176,6 +177,7 @@ function Head() {
     <div className="grow" />
     {page && <Undo cls="phone pair" />}
     {mode === 'overview' && <button className="card b text wide" title={`Tidy (${label('Alt Z')})`} onClick={fire('Tidy')}>Tidy</button>}
+    <Act name="Light or dark" icon={dark ? 'sun' : 'moon'} cls="card wide" />
     {(page || mode === 'overview') && <Act name="Search" icon="search" cls={'card' + (page ? ' wide' : '')} />}
     {page && <button className="share" aria-expanded={panel === 'share'} title={`Share (${label('Alt U')})`} onClick={() => toggle('share')}>{shared === 'on' ? people > 1 ? `Shared, ${people} here` : 'Shared' : shared === 'lost' ? 'Reconnecting' : 'Share'}</button>}
     {mode === 'overview' && <button className="share" onClick={fire('New page')}>New page</button>}

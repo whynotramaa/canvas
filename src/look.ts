@@ -7,8 +7,8 @@ const LIGHT: Record<Color, [string, string]> = {
   amber: ['#935300', '#fdedc8'], red: ['#b0322a', '#fde2dd'], violet: ['#6849b8', '#eae4fa'],
 };
 const DARK: Record<Color, [string, string]> = {
-  ink: ['#e8e8eb', '#2b2b2f'], gray: ['#a0a0a9', '#333338'], blue: ['#86b6f7', '#1c3452'], green: ['#6cc797', '#1a3a2a'],
-  amber: ['#e6ae57', '#423317'], red: ['#f2928a', '#482623'], violet: ['#b7a4f2', '#332b4e'],
+  ink: ['#e8e8eb', '#2b2b2f'], gray: ['#c4c4cc', '#333338'], blue: ['#a0c6fa', '#1c3452'], green: ['#83d6aa', '#1a3a2a'],
+  amber: ['#efbd6c', '#423317'], red: ['#f8aea7', '#482623'], violet: ['#c9bbf8', '#332b4e'],
 };
 export const MARKER = '#ffd84d';
 export const stroke = (c: Color) => LIGHT[c][0];
@@ -74,14 +74,14 @@ export const fontsHere = () => (installed ??= Promise.all(GROUPS.flatMap(g => FO
 export type Style = 'pencil' | 'pen' | 'marker' | 'dashed';
 export const styleOf = (el: El): Style => el.customData?.marker ? 'marker' : el.strokeStyle === 'dashed' || el.strokeStyle === 'dotted' ? 'dashed' : el.roughness === 0 ? 'pen' : 'pencil';
 export type Slop = 0 | 1 | 2;
-export const slopOf = (el: El): Slop => el.type === 'freedraw' ? 0 : el.customData?.slop ?? Math.max(0, Math.min(2, Math.round(el.roughness)));
-export const sloppy = (el: El, slop: Slop): Partial<El> => ({ roughness: styleOf(el) === 'pencil' ? Math.max(1, slop) : 0, customData: { ...el.customData, slop } });
+export const slopOf = (el: El): Slop => el.type === 'freedraw' ? 0 : el.customData?.wobble ?? 0;
+export const sloppy = (el: El, slop: Slop): Partial<El> => ({ roughness: styleOf(el) === 'pencil' ? Math.max(1, slop) : 0, customData: { ...el.customData, wobble: slop } });
 export const MARKER_SCALE = 7;
 export const widthOf = (el: El) => el.customData?.marker ? el.strokeWidth / MARKER_SCALE : el.strokeWidth;
 export function styled(el: El, style: Style): Partial<El> {
   const was = styleOf(el), base = widthOf(el), { marker, was: before, ...rest } = el.customData ?? {};
   const patch: Partial<El> = { roughness: style === 'pencil' ? Math.max(1, slopOf(el)) : 0, strokeStyle: style === 'dashed' ? 'dashed' : 'solid', strokeWidth: base, customData: rest };
-  if (el.type !== 'freedraw') rest.slop = slopOf(el);
+  if (el.type !== 'freedraw') rest.wobble = slopOf(el);
   if (style === 'marker') Object.assign(patch, { strokeWidth: base * MARKER_SCALE, opacity: 45, customData: { ...rest, marker: 1, was: was === 'marker' ? before : el.strokeColor }, strokeColor: was === 'marker' ? el.strokeColor : MARKER });
   else if (was === 'marker') Object.assign(patch, { opacity: 100, strokeColor: el.strokeColor === MARKER ? before ?? stroke('ink') : el.strokeColor });
   return patch;

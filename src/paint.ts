@@ -49,6 +49,9 @@ function drawCard(ctx: CanvasRenderingContext2D, el: El, env: Env, k: number) {
   let x = 0;
   for (const tag of card.tags) { if (x > w - 24) break; x = text('#' + tag, x, h + 45, 400, muted()) + 8; }
 }
+export function labelOf(el: El, env: Env) {
+  if (el.points) for (const b of el.boundElements ?? []) if (b.type === 'text') { const t = env.get(b.id); if (t && !t.isDeleted && t.containerId === el.id && t.originalText !== '') return t; }
+}
 export function paint(ctx: CanvasRenderingContext2D, el: El, k: number, ox: number, oy: number, env: Env) {
   if (el.type === 'comment') return;
   const { width: w, height: h } = el;
@@ -65,6 +68,12 @@ export function paint(ctx: CanvasRenderingContext2D, el: El, k: number, ox: numb
     ctx.save();
     ctx.setTransform(k, 0, 0, k, (frame.x - ox) * k, (frame.y - oy) * k);
     ctx.beginPath(); ctx.roundRect(0, 0, frame.width, frame.height, 8); ctx.clip();
+  }
+  const label = labelOf(el, env);
+  if (label) {
+    ctx.save();
+    ctx.setTransform(k, 0, 0, k, -ox * k, -oy * k);
+    ctx.beginPath(); ctx.rect(el.x - 1e5, el.y - 1e5, 2e5, 2e5); ctx.rect(label.x - 6, label.y - 1, label.width + 12, label.height + 2); ctx.clip('evenodd');
   }
   place(ctx, el, k, ox, oy);
   if (el.type === 'text') drawText(ctx, el, k, env);
@@ -89,11 +98,11 @@ export function paint(ctx: CanvasRenderingContext2D, el: El, k: number, ox: numb
       if (dash) ctx.setLineDash([]);
     }
   }
+  if (label) ctx.restore();
   if (frame) ctx.restore();
 }
 function drawText(ctx: CanvasRenderingContext2D, el: El, k: number, env: Env) {
   const size = el.fontSize ?? 20, step = size * (el.lineHeight ?? LINE), host = el.containerId ? env.get(el.containerId) : undefined;
-  if (host?.points) { ctx.fillStyle = env.background; ctx.fillRect(-4, 0, el.width + 8, el.height); }
   if (!host && el.customData?.back) { ctx.fillStyle = css(el.customData.back); ctx.beginPath(); ctx.roundRect(-4, -2, el.width + 8, el.height + 4, 6); ctx.fill(); }
   if (size * k < 3.5) return;
   const font = fontOf(el), lines = (el.text ?? '').split('\n'), align = el.textAlign ?? 'left', base = baseline(font, size, el.lineHeight ?? LINE);

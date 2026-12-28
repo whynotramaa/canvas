@@ -11,10 +11,10 @@ export interface Picked {
 }
 export interface State {
   mode: Mode; tool: Tool; panel: Panel | null; zoom: number; undo: boolean; redo: boolean; name: string; picked: Picked | null; note: { text: string; bad?: boolean } | null;
-  shared: 'off' | 'joining' | 'on' | 'lost'; people: number; tag: string | null; empty: boolean; away: boolean; epoch: number; thread: string | null; quiet: boolean;
+  shared: 'off' | 'joining' | 'on' | 'lost'; people: number; tag: string | null; empty: boolean; away: boolean; epoch: number; thread: string | null; quiet: boolean; dark: boolean;
 }
 let state: State = {
-  mode: 'page', tool: 'select', panel: null, zoom: 1, undo: false, redo: false, name: '', picked: null, note: null, shared: 'off', people: 0, tag: null, empty: false, away: false, epoch: 0, thread: null, quiet: false,
+  mode: 'page', tool: 'select', panel: null, zoom: 1, undo: false, redo: false, name: '', picked: null, note: null, shared: 'off', people: 0, tag: null, empty: false, away: false, epoch: 0, thread: null, quiet: false, dark: false,
 };
 const hear = new Set<() => void>();
 export const get = () => state;

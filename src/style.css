@@ -1,7 +1,7 @@
 @font-face { font-family: 'Haffer'; src: local('Haffer XH'), local('HafferXH-Regular'); font-weight: 400; ascent-override: 105%; descent-override: 21%; line-gap-override: 0%; }
 @font-face { font-family: 'Haffer'; src: local('Haffer XH Medium'), local('HafferXH-Medium'); font-weight: 500; ascent-override: 105%; descent-override: 21%; line-gap-override: 0%; }
 :root {
-	color-scheme: light dark;
+	color-scheme: only light;
 	--desk: #f5f5f6; --tray: #ffffff; --sheet: #ffffff; --line: #e1e1e4; --hover: #f1f1f3;
 	--ink: #1b1b1f; --muted: #66666e; --d-ui: var(--ink);
 	--accent: var(--ink); --hl: #ffd84d;
@@ -9,15 +9,14 @@
 	--d-ink: #1f1f23; --d-gray: #66666e; --d-blue: #2563b8; --d-green: #1c7048; --d-amber: #935300; --d-red: #b0322a; --d-violet: #6849b8;
 	--f-gray: #f2f2f4; --f-blue: #dfeafb; --f-green: #dbf1e2; --f-amber: #fdedc8; --f-red: #fde2dd; --f-violet: #eae4fa;
 }
-@media (prefers-color-scheme: dark) {
-	:root {
-		--desk: #0f0f11; --tray: #1a1a1d; --sheet: #161618; --line: #313136; --hover: #29292d;
-		--ink: #eeeef0; --muted: #a0a0a9; --d-ui: var(--ink);
-		--hl: #8a6d10;
-		--solid: #eeeef0; --on-solid: #1b1b1f;
-		--d-ink: #e8e8eb; --d-gray: #a0a0a9; --d-blue: #86b6f7; --d-green: #6cc797; --d-amber: #e6ae57; --d-red: #f2928a; --d-violet: #b7a4f2;
-		--f-gray: #2b2b2f; --f-blue: #1c3452; --f-green: #1a3a2a; --f-amber: #423317; --f-red: #482623; --f-violet: #332b4e;
-	}
+:root[data-theme=dark] {
+	color-scheme: dark;
+	--desk: #0f0f11; --tray: #1a1a1d; --sheet: #161618; --line: #313136; --hover: #29292d;
+	--ink: #eeeef0; --muted: #a0a0a9; --d-ui: var(--ink);
+	--hl: #8a6d10;
+	--solid: #eeeef0; --on-solid: #1b1b1f;
+	--d-ink: #e8e8eb; --d-gray: #c4c4cc; --d-blue: #a0c6fa; --d-green: #83d6aa; --d-amber: #efbd6c; --d-red: #f8aea7; --d-violet: #c9bbf8;
+	--f-gray: #2b2b2f; --f-blue: #1c3452; --f-green: #1a3a2a; --f-amber: #423317; --f-red: #482623; --f-violet: #332b4e;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; overscroll-behavior: none; }

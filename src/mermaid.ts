@@ -1,10 +1,10 @@
 import type { El, Pt } from './types';
 import { create } from './files';
-import { fill, fontNumber, stroke } from './look';
+import { fill, fontNumber, sloppy, stroke, type Slop } from './look';
 import { reroute, worldPoints } from './links';
 import { flow, LINE, needed, settle, WRAP } from './text';
 import { layout } from './tidy';
-import { union, bounds, inside } from './geom';
+import { union, bounds, inside, isLinear, isShape } from './geom';
 import type { Scene } from './scene';
 import { generateNKeysBetween } from 'fractional-indexing';
 
@@ -60,7 +60,7 @@ export function read(source: string) {
   }
   return { nodes: [...nodes.values()], edges, groups: groups.filter(g => g.ids.size), direction };
 }
-export function build(source: string, font: string): El[] {
+export function build(source: string, font: string, slop: Slop): El[] {
   const { nodes, edges, groups, direction } = read(source);
   if (!nodes.length) throw new Error('This Mermaid text has no shapes.');
   const size = 16, base = { strokeColor: stroke('ink'), strokeWidth: 2 }, label = { fontSize: size, fontFamily: fontNumber(font), customData: { font }, lineHeight: LINE, textAlign: 'center', verticalAlign: 'middle', autoResize: true };
@@ -111,5 +111,5 @@ export function build(source: string, font: string): El[] {
   }
   const hosts = new Map([...byId]);
   const all = [...out, ...shapes.values(), ...arrows, ...texts.map(t => ({ ...t, ...settle(t, hosts.get(t.containerId!)) }))], keys = generateNKeysBetween(null, null, all.length);
-  return all.map((el, i) => ({ ...el, index: keys[i]! }));
+  return all.map((el, i) => ({ ...el, ...(isShape(el) || isLinear(el) ? sloppy(el, slop) : null), index: keys[i]! }));
 }
