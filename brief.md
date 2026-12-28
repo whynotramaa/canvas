@@ -68,8 +68,10 @@ Any other dependency needs a reason written in the commit that adds it.
 
 ## UI
 
-- One toolbar, one menu button, one share button, and zoom and page controls at the bottom. The canvas gets the rest.
-- A properties panel appears only when something is selected.
+`DESIGN.md` holds the full design.
+
+- The canvas is a sheet on a gray desk. Tools sit on a left rail. The menu, page name, zoom and share button sit on a top strip.
+- Shape controls appear in the top strip only when something is selected.
 - Flat colours, 1px gray borders and no shadows. Primary and active buttons use the blue gradient, with `#0a84ff` as the accent.
 - No sparkles icon and no decoration.
 - The layout works on a phone and in dark mode from the first screen.
