@@ -4,6 +4,7 @@ import { isLinear, midpoint, trace } from './geom';
 
 export const SIZES = [16, 20, 28, 36];
 export const LINE = 1.25;
+export const WRAP = 160;
 const PAD = 5;
 const ctx = document.createElement('canvas').getContext('2d')!;
 let at = '';
@@ -41,9 +42,12 @@ export function room(box: El): [number, number] {
   return [box.width * k - PAD * 2, box.height * k - PAD * 2];
 }
 export const needed = (box: El, height: number) => (height + PAD * 2) / (box.type === 'ellipse' ? Math.SQRT1_2 : box.type === 'diamond' ? .5 : 1);
-function longest(p: Pt[]): Pt[] {
-  let best = p, most = -1;
-  for (let i = 1; i < p.length; i++) { const l = Math.hypot(p[i]![0] - p[i - 1]![0], p[i]![1] - p[i - 1]![1]); if (l >= most - 1) { most = Math.max(l, most); best = [p[i - 1]!, p[i]!]; } }
+function longest(p: Pt[], width: number, height: number): Pt[] {
+  let best = p, most = -1, clear = false;
+  for (let i = 1; i < p.length; i++) {
+    const w = Math.abs(p[i]![0] - p[i - 1]![0]), h = Math.abs(p[i]![1] - p[i - 1]![1]), l = Math.hypot(w, h), own = i > 1 && (w > h ? w >= width + 12 : h >= height + 12);
+    if (own === clear ? l >= most - 1 : own) { most = own === clear ? Math.max(l, most) : l; best = [p[i - 1]!, p[i]!]; clear = own; }
+  }
   return best;
 }
 export function settle(el: El, box?: El): Partial<El> {
@@ -54,7 +58,9 @@ export function settle(el: El, box?: El): Partial<El> {
     return { text: f.text, width, height: f.lines * size * line, x: el.x + (el.width - width) * shift };
   }
   if (isLinear(box)) {
-    const f = flow(raw, font, size), height = f.lines * size * line, m = midpoint(pathOf(box) === 'elbow' ? longest(trace(box)) : trace(box));
+    const full = flow(raw, font, size, WRAP), way = trace(box), part = pathOf(box) === 'elbow' ? longest(way, full.width, full.lines * size * line) : way;
+    const [p, q] = [part[0]!, part.at(-1)!], w = Math.abs(q[0] - p[0]), f = w > Math.abs(q[1] - p[1]) && full.width > w - 24 ? flow(raw, font, size, Math.max(size * 4, w - 24)) : full;
+    const height = f.lines * size * line, m = midpoint(part);
     return { text: f.text, width: f.width, height, x: box.x + m[0] - f.width / 2, y: box.y + m[1] - height / 2, angle: 0 };
   }
   const [w, h] = room(box), f = flow(raw, font, size, w), height = f.lines * size * line, mid: Pt = [box.x + box.width / 2, box.y + box.height / 2];

@@ -45,7 +45,7 @@ try {
     const arrow = () => p.run(`${saved}.then(l => { const e = l.find(e => e.type === 'arrow' && e.startBinding && e.endBinding && e.id !== 'arrow-1'); return e && [e.x, e.y, ...e.points.at(-1)].map(Math.round); })`);
     const settle = async (test: (v: number[]) => boolean) => { for (let i = 0; i < 60; i++) { const v = await arrow(); if (v && test(v)) return v; await Bun.sleep(80); } throw new Error('The arrow is at ' + JSON.stringify(await arrow())); };
     const first = await settle(v => v[0] === -352 && v[1] === -210);
-    await p.drag(621, 215, 621, 415); const moved = await settle(v => v[3]! > 150);
+    await p.drag(621, 215, 621, 415); const moved = await settle(v => v[3]! > 100);
     await p.key('KeyZ', 'z', 2); deepStrictEqual(await settle(v => v[3] === first[3]), first);
     ok(moved[3] !== first[3]); deepStrictEqual(p.problems, []); p.close();
   });

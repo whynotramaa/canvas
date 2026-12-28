@@ -70,7 +70,7 @@ Haffer, Matter, Apple Garamond and Behind The Nineties load from the computer, n
 |---|---|
 | Style | Pencil, pen, highlighter, dashed |
 | Sloppiness | Neat, sketchy, sloppy |
-| Path | Straight, curve, elbow |
+| Path | Straight (default, also between shapes and in pasted charts), curve, elbow |
 | Ends | None, arrow, both |
 | Width | Thin, medium, bold |
 

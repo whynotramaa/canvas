@@ -1,10 +1,10 @@
-import type { El } from './types';
+import type { El, Pt } from './types';
 import { create } from './files';
 import { fill, fontNumber, stroke } from './look';
-import { reroute } from './links';
-import { flow, LINE, needed, settle } from './text';
+import { reroute, worldPoints } from './links';
+import { flow, LINE, needed, settle, WRAP } from './text';
 import { layout } from './tidy';
-import { union, bounds } from './geom';
+import { union, bounds, inside } from './geom';
 import type { Scene } from './scene';
 import { generateNKeysBetween } from 'fractional-indexing';
 
@@ -73,7 +73,7 @@ export function build(source: string, font: string): El[] {
     el.boundElements = [{ id: text.id, type: 'text' }];
     shapes.set(n.id, el); texts.push(text);
   }
-  const at = layout(nodes.map(n => ({ id: n.id, w: shapes.get(n.id)!.width, h: shapes.get(n.id)!.height })), edges.filter(e => e.from !== e.to).map(e => [e.from, e.to, e.label ? flow(e.label, font, 14).width + 20 : 0]), direction);
+  const at = layout(nodes.map(n => ({ id: n.id, w: shapes.get(n.id)!.width, h: shapes.get(n.id)!.height })), edges.filter(e => e.from !== e.to).map(e => [e.from, e.to, e.label ? flow(e.label, font, 14, WRAP).width + 40 : 0]), direction);
   for (const [id, [x, y]] of at) Object.assign(shapes.get(id)!, { x, y });
   for (const g of groups) {
     const b = union([...g.ids].map(id => bounds(shapes.get(id)!))), frame = create('frame', { ...base, x: b[0] - 28, y: b[1] - 28, width: b[2] - b[0] + 56, height: b[3] - b[1] + 56, name: g.title });
@@ -82,15 +82,32 @@ export function build(source: string, font: string): El[] {
   }
   const byId = new Map([...shapes.values()].map(el => [el.id, el])), look = (id: string) => byId.get(id);
   const nowhere = { near: () => [...byId.keys()], get: look } as unknown as Scene;
-  const arrows: El[] = [], bind = (el: El, fixedPoint: [number, number]) => ({ elementId: el.id, focus: 0, gap: 8, fixedPoint, mode: 'orbit' });
-  for (const e of edges) {
-    if (e.from === e.to) continue;
-    const a = shapes.get(e.from)!, b = shapes.get(e.to)!, ahead = { LR: b.x > a.x + a.width, RL: b.x + b.width < a.x, TB: b.y > a.y + a.height, BT: b.y + b.height < a.y }[direction], out = { LR: [1, .5], RL: [0, .5], TB: [.5, 1], BT: [.5, 0] }[direction] as [number, number], side: [number, number] = out[0] === .5 ? [1, .5] : [.5, 0];
-    const raw = create('arrow', { ...base, strokeWidth: e.bold ? 4 : 2, strokeStyle: e.dashed ? 'dashed' : 'solid', roughness: e.dashed ? 0 : 1, x: a.x + a.width / 2, y: a.y + a.height / 2, points: [[0, 0], [b.x + b.width / 2 - a.x - a.width / 2, b.y + b.height / 2 - a.y - a.height / 2]], startBinding: bind(a, ahead ? out : side), endBinding: bind(b, ahead ? [1 - out[0], 1 - out[1]] : side), startArrowhead: e.start ? 'arrow' : null, endArrowhead: e.end ? 'arrow' : null, elbowed: true });
-    const arrow = { ...raw, ...reroute(nowhere, raw, look) } as El;
-    for (const el of [a, b]) el.boundElements!.push({ id: arrow.id, type: 'arrow' });
+  const arrows: El[] = [], bind = (el: El, fixedPoint: Pt) => ({ elementId: el.id, focus: 0, gap: 8, fixedPoint, mode: 'orbit' });
+  const pairs = new Set<string>(), solid = [...shapes.values()];
+  const cuts = (path: El, ends: El[]) => { const [p, q] = worldPoints(path) as [Pt, Pt], n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 6); return solid.some(el => !ends.includes(el) && Array.from({ length: n + 1 }, (_, i) => i / n).some(t => inside(el, [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]))); };
+  const placed: Pt[][] = [], turns = (a: Pt, b: Pt, c: Pt) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+  const clashes = (path: Pt[]) => { let n = 0; for (const other of placed) for (let i = 1; i < path.length; i++) for (let k = 1; k < other.length; k++) { const a = path[i - 1]!, b = path[i]!, c = other[k - 1]!, d = other[k]!; if (turns(a, b, c) * turns(a, b, d) < 0 && turns(c, d, a) * turns(c, d, b) < 0) n++; } return n; };
+  const finish = (e: Edge, arrow: El) => {
+    placed.push(worldPoints(arrow));
+    for (const id of [e.from, e.to]) shapes.get(id)!.boundElements!.push({ id: arrow.id, type: 'arrow' });
     if (e.label) { const t = create('text', { ...base, ...label, fontSize: 14, strokeColor: stroke('gray'), text: e.label, originalText: e.label, containerId: arrow.id }); arrow.boundElements = [{ id: t.id, type: 'text' }]; texts.push(t); byId.set(t.id, t); }
     arrows.push(arrow); byId.set(arrow.id, arrow);
+  };
+  const late: [Edge, El, boolean][] = [];
+  for (const e of edges) {
+    if (e.from === e.to) continue;
+    const a = shapes.get(e.from)!, b = shapes.get(e.to)!, pair = [e.from, e.to].sort().join('\n'), again = pairs.has(pair);
+    const raw = create('arrow', { ...base, strokeWidth: e.bold ? 4 : 2, strokeStyle: e.dashed ? 'dashed' : 'solid', roughness: e.dashed ? 0 : 1, x: a.x + a.width / 2, y: a.y + a.height / 2, points: [[0, 0], [b.x + b.width / 2 - a.x - a.width / 2, b.y + b.height / 2 - a.y - a.height / 2]], startBinding: bind(a, [.5, .5]), endBinding: bind(b, [.5, .5]), startArrowhead: e.start ? 'arrow' : null, endArrowhead: e.end ? 'arrow' : null });
+    const arrow = { ...raw, ...reroute(nowhere, raw, look) } as El;
+    pairs.add(pair);
+    if (again || cuts(arrow, [a, b])) late.push([e, raw, again]); else finish(e, arrow);
+  }
+  const onward = { LR: [1, .5], RL: [0, .5], TB: [.5, 1], BT: [.5, 0] }[direction] as Pt, sides: Pt[] = onward[0] === .5 ? [[1, .5], [0, .5]] : [[.5, 0], [.5, 1]];
+  for (const [e, raw, again] of late) {
+    const a = shapes.get(e.from)!, b = shapes.get(e.to)!, ahead = !again && { LR: b.x > a.x + a.width, RL: b.x + b.width < a.x, TB: b.y > a.y + a.height, BT: b.y + b.height < a.y }[direction];
+    const ways: [Pt, Pt][] = [...(ahead ? [[onward, [1 - onward[0], 1 - onward[1]]] as [Pt, Pt]] : []), ...sides.map(s => [s, s] as [Pt, Pt])];
+    const tries = ways.map(([p, q]) => { const el = { ...raw, elbowed: true, startBinding: bind(a, p), endBinding: bind(b, q) } as El, arrow = { ...el, ...reroute(nowhere, el, look) } as El; return { arrow, clash: clashes(worldPoints(arrow)) }; });
+    finish(e, tries.reduce((best, t) => t.clash < best.clash ? t : best).arrow);
   }
   const hosts = new Map([...byId]);
   const all = [...out, ...shapes.values(), ...arrows, ...texts.map(t => ({ ...t, ...settle(t, hosts.get(t.containerId!)) }))], keys = generateNKeysBetween(null, null, all.length);

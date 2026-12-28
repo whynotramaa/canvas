@@ -442,7 +442,7 @@ export class Editor {
         if (!live) { if (Math.hypot(q[0] - p[0], q[1] - p[1]) * this.view.z < 4) return; live = true; this.scene.begin(); this.renderer.lift([el.id]); }
         const to = type === 'arrow' && !e.ctrlKey ? target(this.scene, q, 10 / this.view.z, new Set([from?.id ?? ''])) : undefined;
         this.aimed = to ?? from ?? null;
-        const end = e.shiftKey ? this.snap(p, q) : q, elbow = type === 'arrow' && (path === 'elbow' || !path && !!from && !!to);
+        const end = e.shiftKey ? this.snap(p, q) : q, elbow = type === 'arrow' && path === 'elbow';
         const next = { ...el, ...withPoints(el, [p, end]), endBinding: to ? bindTo(to, q) : null, elbowed: elbow } as El;
         const now = { ...next, ...(from || to || elbow ? reroute(this.scene, next) : null) } as El;
         this.scene.update([bump(this.scene.get(el.id) ?? el, now)]);
@@ -554,8 +554,8 @@ export class Editor {
     const e = this.edit, el = e && this.scene.get(e.id);
     if (!el) return;
     const s = this.box.style, z = this.view.z, host = e.host ? this.scene.get(e.host) : undefined, font = fontOf(el), size = el.fontSize ?? 20;
-    const fixed = host ? isLinear(host) ? 0 : room(host)[0] : el.autoResize === false ? el.width : 0;
-    const w = fixed || flow(this.box.value || ' ', font, size).width + 2, x = host && fixed ? host.x + host.width / 2 - w / 2 : el.x - (host ? 1 : 0);
+    const fixed = host ? isLinear(host) ? el.width + 2 : room(host)[0] : el.autoResize === false ? el.width : 0;
+    const w = fixed || flow(this.box.value || ' ', font, size).width + 2, x = host && !isLinear(host) ? host.x + host.width / 2 - w / 2 : el.x - (host ? 1 : 0);
     const [sx, sy] = this.view.screen(x, el.y);
     s.font = fontCss(font, size); s.lineHeight = String(el.lineHeight ?? LINE); s.width = w + 'px'; s.height = el.height + 1 + 'px';
     s.whiteSpace = fixed ? 'pre-wrap' : 'pre'; s.textAlign = el.textAlign ?? 'left'; s.color = css(el.strokeColor);
@@ -729,7 +729,7 @@ export class Editor {
     const index = after(this.scene.nextIndex()), { id: _i, boundElements: _b, ...rest } = o;
     const box = create(o.type, { ...rest, x, y, index, boundElements: null, seed: Math.floor(Math.random() * 2 ** 31), version: 1 });
     const side = (u: number, v: number): Pt => [.5 + u / 2, .5 + v / 2];
-    const n2 = this.next, arrow = { ...this.base('arrow'), points: [[0, 0], [1, 1]], startArrowhead: null, endArrowhead: 'arrow', elbowed: true, roundness: null, strokeColor: n2.color === 'ink' ? stroke('ink') : stroke(n2.color), index: after(index), startBinding: { ...bindTo(o, [0, 0]), fixedPoint: side(dx, dy) }, endBinding: { ...bindTo(box, [0, 0]), fixedPoint: side(-dx, -dy) } } as El;
+    const n2 = this.next, bent = n2.path === 'elbow', arrow = { ...this.base('arrow'), points: [[0, 0], [1, 1]], startArrowhead: null, endArrowhead: 'arrow', elbowed: bent, roundness: null, strokeColor: n2.color === 'ink' ? stroke('ink') : stroke(n2.color), index: after(index), startBinding: { ...bindTo(o, [0, 0]), fixedPoint: bent ? side(dx, dy) : [.5, .5] }, endBinding: { ...bindTo(box, [0, 0]), fixedPoint: bent ? side(-dx, -dy) : [.5, .5] } } as El;
     this.scene.begin();
     this.scene.update([box]);
     this.scene.update([{ ...arrow, ...reroute(this.scene, arrow) } as El]);
