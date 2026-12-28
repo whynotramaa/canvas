@@ -49,6 +49,7 @@ import {
 import { bindTo, cornered, fitBox, reroute, straighten, target, withPoints, worldPoints } from './links';
 import { flow, LINE, room, settle, SIZES } from './text';
 import { create } from './files';
+import { UI } from './paint';
 import { closed } from './ink';
 import { get, set, type Ends, type Picked, type Tool } from './state';
 
@@ -1723,7 +1724,7 @@ export class Editor {
         ctx.fillStyle = on ? color : faint();
         ctx.fill();
         ctx.fillStyle = page();
-        ctx.font = '500 13px "Haffer", system-ui, sans-serif';
+        ctx.font = `500 13px ${UI}`;
         ctx.textAlign = 'center';
         ctx.fillText(String(el.notes?.length ?? 0), x, y + 20.5);
         ctx.textAlign = 'left';

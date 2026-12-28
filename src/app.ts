@@ -624,7 +624,6 @@ export async function back() {
   if (panel || thread) {
     set({ panel: null, thread: null });
     renderer.touch();
-    editor.host.focus();
     return;
   }
   if (editor.busy) {
@@ -1211,7 +1210,7 @@ export function mount(host: HTMLElement) {
       ctx.lineTo(x + 15, y + 6);
       ctx.closePath();
       ctx.fill();
-      ctx.font = '500 12px "Haffer", system-ui, sans-serif';
+      ctx.font = `500 12px ${UI}`;
       const w = ctx.measureText(name).width;
       ctx.beginPath();
       ctx.roundRect(x + 12, y + 14, w + 14, 22, 8);

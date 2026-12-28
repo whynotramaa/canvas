@@ -46,7 +46,7 @@ export function layers(el: El, fine: boolean) {
   if (!k || k.key.some((v, i) => v !== key[i])) kept.set(el.id, (k = { key }));
   return fine ? (k.fine ??= ink(el, true, make)) : (k.rough ??= ink(el, false, make));
 }
-export const UI = '"Haffer", system-ui, sans-serif';
+export const UI = '"Haffer", "Funnel Sans", system-ui, sans-serif';
 export function clip(text: string, max: number, measure: (s: string) => number) {
   if (measure(text) <= max) return text;
   let a = 0,

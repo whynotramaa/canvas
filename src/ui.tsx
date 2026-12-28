@@ -232,7 +232,6 @@ function roam(e: Key<HTMLElement>) {
   const all = [...e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input')],
     from = document.activeElement?.getBoundingClientRect();
   if (!from) return;
-  e.preventDefault();
   e.stopPropagation();
   let best: HTMLElement | null = null,
     least = Infinity;
@@ -247,26 +246,28 @@ function roam(e: Key<HTMLElement>) {
       best = el;
     }
   }
-  best?.focus();
+  if (!best) return;
+  e.preventDefault();
+  best.focus();
 }
 function Card({
   name,
   cls,
   children,
   style,
-  first = true,
+  modal,
 }: {
   name: string;
   cls: string;
   children: ReactNode;
   style?: React.CSSProperties;
-  first?: boolean;
+  modal?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null,
       box = ref.current!;
-    if (first && !get().quiet && !app.ed().writing)
+    if (!get().quiet && !app.ed().writing)
       (
         box.querySelector<HTMLElement>('input:not([type=color]), [aria-pressed="true"], [aria-selected="true"]') ??
         box.querySelector('button')
@@ -279,7 +280,17 @@ function Card({
     };
   }, []);
   return (
-    <div ref={ref} className={'card ' + cls} role="dialog" aria-label={name} data-panel style={style} onKeyDown={roam}>
+    <div
+      ref={ref}
+      className={'card ' + cls}
+      role="dialog"
+      aria-label={name}
+      aria-modal={modal}
+      tabIndex={modal ? -1 : undefined}
+      data-panel
+      style={style}
+      onKeyDown={e => (modal && e.key === 'Tab' ? e.preventDefault() : roam(e))}
+    >
       {children}
     </div>
   );
@@ -598,13 +609,12 @@ function Selection() {
     <div className="card tray props" role="toolbar" aria-label="Selection">
       {p.kind !== 'image' && (
         <>
-          <div className="cols" role="radiogroup" aria-label="Colour">
+          <div className="cols" role="group" aria-label="Colour">
             {COLORS.map((c, i) => (
               <button
                 key={c}
                 className={'c' + (c === p.color ? ' on' : '')}
-                role="radio"
-                aria-checked={c === p.color}
+                aria-pressed={c === p.color}
                 aria-label={c}
                 title={`${c[0]!.toUpperCase() + c.slice(1)} (${label('Shift')} ${i + 1})`}
                 onClick={() => app.ed().setColor(c)}
@@ -922,7 +932,7 @@ function Search() {
     list.current?.children[i]?.scrollIntoView({ block: 'nearest' });
   }, [i]);
   return (
-    <Card name="Search and commands" cls="menu">
+    <Card name="Search and commands" cls="menu" modal>
       <div className="q">
         <Svg name="search" />
         <input
@@ -974,8 +984,13 @@ function Search() {
 }
 function Keys() {
   return (
-    <Card name="Keyboard shortcuts" cls="keys" first={false}>
-      <h1>Keyboard shortcuts</h1>
+    <Card name="Keyboard shortcuts" cls="keys" modal>
+      <header>
+        <h1>Keyboard shortcuts</h1>
+        <button className="plain" onClick={() => set({ panel: null })}>
+          Close
+        </button>
+      </header>
       <div className="kg">
         {SECTIONS.map(s => (
           <section key={s}>
@@ -1011,17 +1026,34 @@ function Share() {
   const shared = use(s => s.shared),
     [busy, setBusy] = useState(false),
     [copied, setCopied] = useState(false),
+    [error, setError] = useState(''),
     link = app.shareLink(),
-    owner = app.current()?.room?.owner;
+    owner = app.current()?.room?.owner,
+    main = useRef<HTMLButtonElement>(null),
+    linked = useRef(!!link);
+  useEffect(() => {
+    if (linked.current !== !!link && document.activeElement === document.body) main.current?.focus();
+    linked.current = !!link;
+  }, [link]);
+  const attempt = (f: () => Promise<void>) => {
+    setError('');
+    return f().catch(e => {
+      if (get().panel !== 'share') throw e;
+      setError(e instanceof Error ? e.message : 'Something went wrong.');
+    });
+  };
   const job = (f: () => Promise<void>) => {
+    if (busy) return;
     setBusy(true);
-    app.run(() => f().finally(() => setBusy(false)));
+    app.run(() => attempt(f).finally(() => setBusy(false)));
   };
   const copy = () =>
-    app.run(async () => {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-    });
+    app.run(() =>
+      attempt(async () => {
+        await navigator.clipboard.writeText(link);
+        setCopied(true);
+      }),
+    );
   if (!SHARE_URL)
     return (
       <Card name="Share this page" cls="form at-share">
@@ -1067,10 +1099,10 @@ function Share() {
             <input readOnly value={link} onFocus={e => e.target.select()} />
           </label>
           <div className="acts">
-            <button className="plain" disabled={busy} onClick={() => job(app.unshare)}>
+            <button className="plain" aria-disabled={busy} onClick={() => job(app.unshare)}>
               {owner ? 'Stop sharing' : 'Leave'}
             </button>
-            <button className="share" onClick={copy}>
+            <button ref={main} className="share" aria-live="polite" onClick={copy}>
               {copied ? 'Copied' : 'Copy link'}
             </button>
           </div>
@@ -1080,23 +1112,30 @@ function Share() {
         </>
       ) : (
         <div className="acts">
-          <button className="share" disabled={busy} onClick={() => job(app.share)}>
+          <button ref={main} className="share" aria-disabled={busy} onClick={() => job(app.share)}>
             {busy ? 'Creating link' : 'Create link'}
           </button>
         </div>
       )}
+      {error && (
+        <p className="fail" role="alert">
+          {error}
+        </p>
+      )}
     </Card>
   );
 }
-const near = (): React.CSSProperties => {
-  if (get().mode !== 'overview') return { top: 72, left: 14 };
-  const c = app.cardSpot();
+const near = (): { cls: string; style?: React.CSSProperties } => {
+  const c = get().mode === 'overview' && app.cardSpot();
   return c
     ? {
-        left: Math.max(8, Math.min(innerWidth - 280, c.x - 8)),
-        top: Math.max(72, Math.min(innerHeight - 320, c.y + 4)),
+        cls: 'small',
+        style: {
+          left: Math.max(8, Math.min(innerWidth - 280, c.x - 8)),
+          top: Math.max(72, Math.min(innerHeight - 320, c.y + 4)),
+        },
       }
-    : { top: 72, left: 14 };
+    : { cls: 'small at-menu' };
 };
 const targets = () => (get().mode === 'overview' ? app.chosen() : [app.current()]);
 function Rename() {
@@ -1112,7 +1151,7 @@ function Rename() {
     }
   };
   return (
-    <Card name="Rename page" cls="small" style={near()}>
+    <Card name="Rename page" {...near()}>
       <input
         aria-label="Page name"
         defaultValue={page.name}
@@ -1139,7 +1178,7 @@ function Tags() {
     setQ('');
   };
   return (
-    <Card name="Tags" cls="small" style={near()}>
+    <Card name="Tags" {...near()}>
       <input
         aria-label="Tag"
         placeholder="Type a tag"

@@ -35,7 +35,7 @@ In the overview, cards sit where you put them. A phone shows them in two columns
 
 - The interface uses Haffer XH, mostly Medium at 13px. Second-level text is Regular in gray.
 - Drawings use Gaegu Bold by default.
-- Haffer is a paid font and this repository is public. Do not commit the font file.
+- Haffer is a paid font and this repository is public. Do not commit the font file. Visitors without it see Funnel Sans in the interface too.
 
 ### Fonts for drawings
 
