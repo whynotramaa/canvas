@@ -4,7 +4,7 @@ import { View } from './view';
 import { Renderer } from './render';
 import { Editor } from './editor';
 import { bounds, overlaps, union } from './geom';
-import { paper, css, stroke, swatch, theme, colorOf, COLORS, type Color } from './look';
+import { paper, css, desk, setPage, stroke, swatch, theme, colorOf, COLORS, type Color } from './look';
 import { follow } from './links';
 import { forgetMetrics, settle } from './text';
 import { clip, picture, forgetInk, UI, type Env } from './paint';
@@ -39,7 +39,7 @@ const env: Env = {
     if (snap) return { name: snap === 'now' ? 'Now' : when(history.find(v => v.id === snap)?.at ?? 0), tags: [], dim: false };
   },
 };
-export const when = (at: number) => new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(at);
+export const when = (at: number) => { const old = new Date(at).getFullYear() !== new Date().getFullYear(); return new Intl.DateTimeFormat(undefined, { ...(old ? { year: 'numeric' } : { weekday: 'short' }), day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(at); };
 const phone = () => view.w <= 720;
 const fail = (e: unknown) => say(e instanceof Error ? e.message : 'Something went wrong.', true);
 export const run = (job: () => unknown) => { try { void Promise.resolve(job()).catch(fail); } catch (e) { fail(e); } };
@@ -108,14 +108,16 @@ function leaveThumb() {
   images.set('page:' + page.id, canvas); fresh.set(key, page.edited);
   void blobOf(canvas).then(b => b && store.saveThumb(key, page.edited, b)).catch(() => {});
 }
-async function loadThumb(page: Page) {
+async function loadThumb(page: Page): Promise<void> {
   const key = thumbKey(page.id);
   if (fresh.get(key) === page.edited && images.has('page:' + page.id)) return;
-  const kept = await store.thumb(key);
-  if (kept && kept.at === page.edited) images.set('page:' + page.id, await createImageBitmap(kept.blob));
+  const kept = await store.thumb(key), bitmap = kept && kept.at === page.edited ? await createImageBitmap(kept.blob) : null;
+  if (key !== thumbKey(page.id)) return loadThumb(page);
+  if (bitmap) images.set('page:' + page.id, bitmap);
   else {
     const els = (await store.elements(page.id)).filter(el => !el.isDeleted).sort((a, b) => (a.index < b.index ? -1 : 1));
     await need(els);
+    if (key !== thumbKey(page.id)) return loadThumb(page);
     const canvas = drawThumb(els, page.background);
     images.set('page:' + page.id, canvas);
     void blobOf(canvas).then(b => b && store.saveThumb(key, page.edited, b)).catch(() => {});
@@ -133,15 +135,23 @@ async function loadThumbs() {
   }
 }
 export async function thumbUrl(page: Page) {
-  await loadThumb(page);
-  const c = await store.thumb(thumbKey(page.id));
-  return c ? URL.createObjectURL(c.blob) : '';
+  if (page.id === now && get().mode === 'page' && (dirty.size || fresh.get(thumbKey(now)) !== page.edited)) leaveThumb(); else await loadThumb(page);
+  const image = images.get('page:' + page.id);
+  if (!image) return '';
+  const c = document.createElement('canvas');
+  c.width = 640; c.height = 400; c.getContext('2d')!.drawImage(image, 0, 0);
+  const blob = await blobOf(c);
+  return blob ? URL.createObjectURL(blob) : '';
 }
+const ground = (background: string) => {
+  const bare = active === scene || active === past && get().mode === 'preview';
+  env.background = css(background); setPage(bare ? env.background : desk());
+  document.documentElement.style.setProperty('--page', bare ? env.background : 'var(--desk)');
+};
 
 function show(s: Scene, v: View, background = '#ffffff') {
   active = s; editor.use(s); editor.view = v; renderer.show(s, v);
-  env.background = css(background);
-  document.documentElement.style.setProperty('--page', s === scene || s === past && get().mode === 'preview' ? css(background) : 'var(--desk)');
+  ground(background);
 }
 function goTo(v: View, spot: [number, number, number], glide = false) { if (glide) return v.glide(spot); v.set(...spot); renderer.redraw(); return Promise.resolve(); }
 export const fitted = (s = active, v = editor.view, limit = 1): [number, number, number] => { const list = s.list().filter(el => el.type !== 'comment'); return list.length ? v.around(union(list.map(bounds)), limit) : [-v.w / 2, -v.h / 2, 1]; };
@@ -249,15 +259,17 @@ export function enter(el: El) {
 }
 export const chosen = () => active.picked().map(el => pages.get(el.customData?.page)).filter((p): p is Page => !!p);
 const same = async (page: Page) => { await store.savePage(page); if (get().mode === 'overview') renderer.refresh(); set({ epoch: get().epoch + 1, ...(get().mode === 'page' && page.id === now && { name: page.name }) }); };
+// The newest name or background wins, even when a computer's clock is behind.
+const stamp = (page: Page) => { page.named = Math.max(Date.now(), (page.named ?? page.created) + 1); };
 export async function rename(page: Page, name: string) {
   const next = name.trim().slice(0, 200);
   if (!next || next === page.name) return;
-  page.name = next; await same(page);
+  page.name = next; stamp(page); await same(page);
   if (page.id === now) { titled(next); link?.send({ meta: metaOf(page) }); }
 }
 export async function setPaper(color: string) {
   const page = current();
-  page.background = color; page.edited = Date.now();
+  page.background = color; page.edited = Date.now(); stamp(page);
   show(scene, view, color); renderer.redraw();
   await same(page);
   link?.send({ meta: metaOf(page) });
@@ -284,14 +296,15 @@ export async function revive(page: Page) {
   await openPage(page.id);
 }
 
+const snaps = () => [{ id: 'now', elements: scene.list(), background: current().background }, ...history];
 export async function versions() {
   if (get().mode !== 'page') return;
   leaveThumb(); await flush();
   history = await store.versions(now);
   if (!history.length) { say('No older versions yet. Canvas keeps one every 10 minutes while you draw.'); return; }
-  const list = [{ id: 'now', elements: scene.list(), background: current().background }, ...history];
+  const list = snaps();
   set({ mode: 'history', panel: null, name: current().name, tag: null });
-  const map = list.map((v, i) => { images.set('snap:' + v.id, v.id === 'now' ? images.get('page:' + now)! : drawThumb(v.elements, v.background)); return create('image', { id: 'snap-' + v.id.replace(':', '-'), index: 'a' + String(i).padStart(3, '0') + 'V', x: i * 380, y: 0, width: CARD[0], height: CARD[1], fileId: 'snap:' + v.id, customData: { snap: v.id } }); });
+  const map = list.map((v, i) => { images.set('snap:' + v.id, drawThumb(v.elements, v.background)); return create('image', { id: 'snap-' + v.id.replace(':', '-'), index: 'a' + String(i).padStart(3, '0') + 'V', x: i * 380, y: 0, width: CARD[0], height: CARD[1], fileId: 'snap:' + v.id, customData: { snap: v.id } }); });
   past.load(map);
   show(past, pastView); past.select([map[0]!.id]);
   goTo(pastView, phone() ? [-20, -pastView.h / 2 + 120, 1] : pastView.around([0, 0, Math.min(map.length, 4) * 380 - 60, 260]));
@@ -416,7 +429,7 @@ export function walk(dx: number, dy: number) {
   if (best) { active.select([best.id]); editor.reveal([best]); }
 }
 
-const metaOf = (p: Page) => ({ name: p.name, background: p.background, at: p.edited });
+const metaOf = (p: Page) => ({ name: p.name, background: p.background, at: p.named ?? p.created });
 const me = (() => { try { return JSON.parse(localStorage.getItem('canvas-me') ?? '') as { name: string; color: Color }; } catch { return { name: '', color: COLORS[2 + Math.floor(Math.random() * 5)]! }; } })();
 export const myName = () => me.name;
 export function setName(name: string) { me.name = name.trim().slice(0, 40); try { localStorage.setItem('canvas-me', JSON.stringify(me)); } catch {} tellPeer(true); }
@@ -442,8 +455,13 @@ async function connect(page: Page) {
       if (now !== page.id) return;
       if (m.files) { for (const f of m.files) if (f.dataURL?.startsWith('data:image/')) files.set(f.id, f); void store.saveFiles(m.files).catch(() => {}); images.size && m.files.forEach(f => images.delete(f.id)); fetchImages(scene.list()); }
       if (m.els) { const got = scene.receive(m.els); fetchImages(got); }
-      if (m.meta && m.meta.background !== page.background && m.meta.at >= page.created && /^#[0-9a-f]{6}$/i.test(m.meta.background)) { page.background = m.meta.background; if (get().mode === 'page') { show(scene, view, page.background); renderer.redraw(); } void same(page); }
-      if (m.meta && (m.meta.name !== page.name) && m.meta.at >= page.created) { page.name = String(m.meta.name).slice(0, 200); void same(page); titled(page.name); }
+      if (m.meta && m.meta.at > (page.named ?? page.created)) {
+        const { name, background, at } = m.meta;
+        page.named = at;
+        if (/^#[0-9a-f]{6}$/i.test(background) && background !== page.background) { page.background = background; if (get().mode === 'page') { show(scene, view, background); renderer.redraw(); } }
+        if (name && name !== page.name) { page.name = String(name).slice(0, 200); titled(page.name); }
+        void same(page);
+      }
     },
     peer: (id, p) => { if (p) peers.set(id, p); else peers.delete(id); renderer.touch(); },
     people: n => set({ people: n }),
@@ -453,7 +471,7 @@ async function connect(page: Page) {
       if (s !== 'on') peers.clear();
       set({ shared: s });
     },
-    all: () => ({ els: [...scene.byId.values()], files: Object.values(usedFiles(scene.list())), ...(page.room?.owner && { meta: metaOf(page) }) }),
+    all: () => ({ els: [...scene.byId.values()], files: Object.values(usedFiles(scene.list())), ...((page.room?.owner || page.named) && { meta: metaOf(page) }) }),
   });
 }
 export async function share() {
@@ -533,12 +551,25 @@ export function flipTheme() {
   retheme(dark);
 }
 const showTheme = () => { document.documentElement.dataset.theme = theme.dark ? 'dark' : 'light'; document.querySelector('meta[name=theme-color]')?.setAttribute('content', paper()); set({ dark: theme.dark, epoch: get().epoch + 1 }); };
-const retheme = (dark: boolean) => { theme.dark = dark; showTheme(); if (renderer) { env.background = css(current()?.background ?? '#ffffff'); fresh.clear(); document.documentElement.style.setProperty('--page', active === scene ? env.background : 'var(--desk)'); renderer.refresh(); if (get().mode === 'overview') void loadThumbs(); } };
+// The page and the drawing change in the same frame. A drawing repainted a little at a time would show dark ink on a dark page until it finished.
+function retheme(dark: boolean) {
+  theme.dark = dark; showTheme();
+  const { mode } = get();
+  ground((mode === 'preview' ? previewed?.background : pages.get(now)?.background) ?? '#ffffff');
+  fresh.clear();
+  for (const id of pages.keys()) images.delete('page:' + id);
+  if (mode === 'history') for (const v of snaps()) images.set('snap:' + v.id, drawThumb(v.elements, v.background));
+  renderer.redraw(); editor.place();
+  if (mode === 'overview') void loadThumbs();
+}
 
 export function mount(host: HTMLElement) {
   theme.dark = document.documentElement.dataset.theme === 'dark';
   showTheme();
-  media.addEventListener('change', e => { if (!localStorage.getItem('canvas-theme')) retheme(e.matches); });
+  const wanted = () => { let kept: string | null = null; try { kept = localStorage.getItem('canvas-theme'); } catch {} return kept ? kept === 'dark' : media.matches; };
+  const recheck = () => { if (wanted() !== theme.dark) retheme(wanted()); };
+  media.addEventListener('change', recheck);
+  window.addEventListener('storage', e => { if (!e.key || e.key === 'canvas-theme') recheck(); });
   renderer = new Renderer(host, scene, view, env);
   editor = new Editor(host, scene, view, renderer);
   editor.copier = copyOf;
@@ -600,7 +631,7 @@ export function mount(host: HTMLElement) {
   window.addEventListener('hashchange', () => run(() => join(location.hash)));
   store.listen(({ page, els, meta }) => {
     if (page === 'overview') { if (els) wall.receive(els); return; }
-    if (meta) { pages.set(page, page === now ? Object.assign(pages.get(page) ?? meta, { name: meta.name, tags: meta.tags, room: meta.room, deleted: meta.deleted }) : meta); if (page === now && get().mode === 'page') { const p = pages.get(page)!; if (p.background !== meta.background) { p.background = meta.background; show(scene, view, p.background); renderer.redraw(); } set({ name: meta.name }); } }
+    if (meta) { pages.set(page, page === now ? Object.assign(pages.get(page) ?? meta, { name: meta.name, tags: meta.tags, named: meta.named, room: meta.room, deleted: meta.deleted }) : meta); if (page === now && get().mode === 'page') { const p = pages.get(page)!; if (p.background !== meta.background) { p.background = meta.background; show(scene, view, p.background); renderer.redraw(); } set({ name: meta.name }); } }
     if (els && page === now) { const got = scene.receive(els); for (const el of got) dirty.delete(el.id); fetchImages(got); }
   });
 }

@@ -2,7 +2,7 @@ import type { El, FileData } from './types';
 import { newer } from './scene';
 
 export interface Room { id: string; key: string; owner?: string }
-export interface Page { id: string; name: string; tags: string[]; background: string; edited: number; created: number; deleted?: number; room?: Room; view?: [number, number, number]; words?: string; rest?: Record<string, any> }
+export interface Page { id: string; name: string; tags: string[]; background: string; edited: number; created: number; named?: number; deleted?: number; room?: Room; view?: [number, number, number]; words?: string; rest?: Record<string, any> }
 export interface Version { id: string; page: string; at: number; elements: El[]; background: string }
 type Name = 'pages' | 'elements' | 'files' | 'thumbnails' | 'versions';
 const DAY = 864e5;

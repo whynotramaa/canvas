@@ -1,6 +1,6 @@
 import type { El, FileData } from './types';
 import { bounds, center, grow, union } from './geom';
-import { css, fontCss, fontOf, line, muted } from './look';
+import { css, fontCss, fontOf, faint, line } from './look';
 import { ink, PathText } from './ink';
 import { labelOf, picture, type Env } from './paint';
 import { baseline, LINE, widthIn } from './text';
@@ -31,7 +31,7 @@ export async function svg(els: El[], env: Env, files: Map<string, FileData>) {
       const flip = sx < 0 || sy < 0 ? ` transform="translate(${sx < 0 ? n(el.width) : 0} ${sy < 0 ? n(el.height) : 0}) scale(${sx} ${sy})"` : '';
       if (f && c2) body.push(`<svg width="${n(el.width)}" height="${n(el.height)}" viewBox="${c2.x} ${c2.y} ${c2.width} ${c2.height}" preserveAspectRatio="none"><image href="${safe(f.dataURL)}" width="${c2.naturalWidth}" height="${c2.naturalHeight}" preserveAspectRatio="none"/></svg>`);
       else if (f) body.push(`<image href="${safe(f.dataURL)}" width="${n(el.width)}" height="${n(el.height)}" preserveAspectRatio="none"${flip}/>`);
-    } else if (el.type === 'frame') body.push(`<rect width="${n(el.width)}" height="${n(el.height)}" rx="8" fill="${el.backgroundColor === 'transparent' ? 'none' : safe(css(el.backgroundColor))}" stroke="${line()}"/><text y="-7" font-family="system-ui" font-size="13" fill="${muted()}">${safe(el.name || 'Frame')}</text>`);
+    } else if (el.type === 'frame') body.push(`<rect width="${n(el.width)}" height="${n(el.height)}" rx="8" fill="${el.backgroundColor === 'transparent' ? 'none' : safe(css(el.backgroundColor))}" stroke="${line()}"/><text y="-7" font-family="system-ui" font-size="13" fill="${faint()}">${safe(el.name || 'Frame')}</text>`);
     else for (const l of ink(el, true, () => new PathText())) {
       const color = css(l.back ? el.backgroundColor : el.strokeColor), alpha = l.alpha < 1 ? ` opacity="${l.alpha}"` : '';
       body.push(l.width ? `<path d="${l.path.d}" fill="none" stroke="${color}" stroke-width="${l.width}" stroke-linecap="round" stroke-linejoin="round"${l.dash ? ` stroke-dasharray="${l.dash.join(' ')}"` : ''}${alpha}/>` : `<path d="${l.path.d}" fill="${color}"${alpha}/>`);

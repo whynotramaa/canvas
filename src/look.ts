@@ -19,7 +19,6 @@ export const theme = { dark: false };
 export const paper = () => (theme.dark ? '#161618' : '#ffffff');
 export const desk = () => (theme.dark ? '#0f0f11' : '#f5f5f6');
 export const ink = () => (theme.dark ? '#eeeef0' : '#1b1b1f');
-export const accent = ink;
 export const muted = () => (theme.dark ? '#a0a0a9' : '#66666e');
 export const line = () => (theme.dark ? '#313136' : '#e1e1e4');
 
@@ -27,6 +26,12 @@ const flipped = new Map<string, string>([[MARKER, '#a8861c'], ['#ffffff', '#1616
 for (const c of COLORS) for (const i of [0, 1] as const) flipped.set(LIGHT[c][i], DARK[c][i]);
 let probe: CanvasRenderingContext2D | null = null;
 export const plain = (color: string) => { probe ??= document.createElement('canvas').getContext('2d')!; probe.fillStyle = '#000'; probe.fillStyle = color; return probe.fillStyle as string; };
+const channel = (v: number) => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+export function luminance(color: string) {
+  const hex = plain(color), [r, g, b] = [1, 3, 5].map(i => channel(parseInt(hex.slice(i, i + 2), 16) / 255)) as [number, number, number];
+  return .2126 * r + .7152 * g + .0722 * b;
+}
+export const contrast = (a: string, b: string) => { const [x, y] = [luminance(a) + .05, luminance(b) + .05]; return Math.max(x, y) / Math.min(x, y); };
 function flip(color: string, light = (l: number) => .12 + (1 - l) * .8) {
   const hex = plain(color);
   if (hex[0] !== '#') return color;
@@ -36,13 +41,35 @@ function flip(color: string, light = (l: number) => .12 + (1 - l) * .8) {
   const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return `hsl(${Math.round(h * 60)}, ${Math.round(s * 100)}%, ${Math.round(100 * light(l))}%)`;
 }
+const READABLE = 4.5;
+// A colour that reads well against ink or white paper in light mode must still read well in dark mode. Flipping the lightness alone leaves yellows and greens as bright as the ink.
+function legible(color: string) {
+  const out = flip(color);
+  if (plain(color)[0] !== '#') return out;
+  const onInk = Math.min(READABLE, contrast(color, LIGHT.ink[0])), onPaper = Math.min(READABLE, contrast(color, '#ffffff')), asLine = contrast(color, '#ffffff') > contrast(color, LIGHT.ink[0]);
+  const against = asLine ? '#161618' : DARK.ink[0], goal = asLine ? onPaper : onInk;
+  if (contrast(out, against) >= goal && (luminance(out) > luminance(against)) === asLine) return out;
+  const [h, s, l] = out.match(/[\d.]+/g)!.map(Number) as [number, number, number];
+  for (let at = l; at >= 0 && at <= 100; at += asLine ? 1 : -1) { const next = `hsl(${h}, ${s}%, ${at}%)`; if (contrast(next, against) >= goal && (luminance(next) > luminance(against)) === asLine) return next; }
+  return out;
+}
 export const picked = (color: string) => theme.dark ? plain(flip(color, l => Math.max(0, Math.min(1, 1 - (l - .12) / .8)))) : color;
 export function css(color: string) {
   if (!theme.dark) return color;
   let out = flipped.get(color);
-  if (!out) flipped.set(color, out = flip(color));
+  if (!out) flipped.set(color, out = legible(color));
   return out;
 }
+// Marks drawn straight on the page, such as the selection, follow the page's own colour, because a page can be dark in light mode.
+let onPage = { page: '#ffffff', mark: '#1b1b1f', soft: '#66666e' };
+export function setPage(color: string) {
+  const solid = plain(color), page = solid[0] === '#' ? solid : paper(), pick = (a: string, b: string) => contrast(a, page) >= contrast(b, page) ? a : b;
+  const mark = pick('#1b1b1f', '#eeeef0'), soft = pick('#66666e', '#a0a0a9');
+  onPage = { page, mark, soft: contrast(soft, page) >= READABLE ? soft : mark };
+}
+export const accent = () => onPage.mark;
+export const faint = () => onPage.soft;
+export const page = () => onPage.page;
 
 export const FONTS = {
   Handwritten: ['Gaegu', 'Excalifont', 'Patrick Hand', 'Kalam'],

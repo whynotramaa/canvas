@@ -4,7 +4,7 @@ import { bump, Scene, uid } from './scene';
 import type { View } from './view';
 import type { Renderer } from './render';
 import { bounds, center, contains, extent, grow, inside, isLinear, isShape, localBox, midpoint, outline, overlaps, touches, trace, turn, union } from './geom';
-import { accent, colorOf, css, fill, fontCss, fontNumber, fontOf, FONTS, MARKER, muted, paper, pathOf, sloppy, slopOf, stroke, styled, styleOf, widthOf, type Color, type FontGroup, type Path, type Slop, type Style } from './look';
+import { accent, colorOf, css, fill, fontCss, fontNumber, faint, fontOf, FONTS, MARKER, page, pathOf, sloppy, slopOf, stroke, styled, styleOf, widthOf, type Color, type FontGroup, type Path, type Slop, type Style } from './look';
 import { bindTo, cornered, fitBox, reroute, straighten, target, withPoints, worldPoints } from './links';
 import { flow, LINE, room, settle, SIZES } from './text';
 import { create } from './files';
@@ -741,7 +741,7 @@ export class Editor {
     ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = 1.2; ctx.lineJoin = ctx.lineCap = 'round';
     const dotted = (job: () => void) => { ctx.setLineDash([0, 3.5]); job(); ctx.setLineDash([]); };
     const spot = ([x, y]: Pt) => { ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fillStyle = color; ctx.fill(); };
-    const dot = ([x, y]: Pt, r = 3) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = paper(); ctx.fill(); ctx.stroke(); };
+    const dot = ([x, y]: Pt, r = 3) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = page(); ctx.fill(); ctx.stroke(); };
     const loop = (pts: Pt[]) => { ctx.beginPath(); pts.forEach((p, i) => { const s = v.screen(...p); if (i) ctx.lineTo(...s); else ctx.moveTo(...s); }); ctx.closePath(); dotted(() => ctx.stroke()); };
     if (this.aimed && this.scene.get(this.aimed.id)) loop(outline(this.scene.get(this.aimed.id)!));
     const els = mode === 'preview' || this.edit || this.renderer.ghost ? [] : this.scene.picked();
@@ -767,8 +767,8 @@ export class Editor {
       if (!el) continue;
       const [x, y] = v.screen(el.x, el.y), on = get().thread === id;
       ctx.beginPath(); ctx.roundRect(x - 14, y + 2, 28, 28, [4, 14, 14, 14]);
-      ctx.fillStyle = on ? color : muted(); ctx.fill();
-      ctx.fillStyle = paper(); ctx.font = '500 13px "Haffer", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(el.notes?.length ?? 0), x, y + 20.5); ctx.textAlign = 'left';
+      ctx.fillStyle = on ? color : faint(); ctx.fill();
+      ctx.fillStyle = page(); ctx.font = '500 13px "Haffer", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(el.notes?.length ?? 0), x, y + 20.5); ctx.textAlign = 'left';
     }
     this.extras(ctx);
   }

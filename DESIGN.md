@@ -95,7 +95,9 @@ There are seven: ink, gray, blue, green, amber, red and violet. Each has a strok
 
 Canvas follows the system theme until someone uses the sun or moon button beside Search, the menu item or `Alt` + `T`. Choosing the system's own theme again goes back to following it.
 
-A file always stores the light value. Dark mode changes the colour only on screen. For any other colour, such as one from an Excalidraw file, dark mode flips the lightness and keeps the hue.
+A file always stores the light value. Dark mode changes the colour only on screen. For any other colour, such as one from an Excalidraw file, dark mode flips the lightness and keeps the hue. It then adjusts the lightness until text and lines are as readable as in light mode, up to 4.5:1. The page and the drawing change theme in the same frame.
+
+The selection, frame names and comment pins use whichever ink reads better on the page colour, because a page can be dark in light mode.
 
 ## Keyboard
 

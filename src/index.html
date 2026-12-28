@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="A fast whiteboard you drive from the keyboard. It opens Excalidraw files and needs no account.">
-<script>document.documentElement.dataset.theme = localStorage.getItem('canvas-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')</script>
+<script>{ let kept; try { kept = localStorage.getItem('canvas-theme'); } catch {} document.documentElement.dataset.theme = kept || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }</script>
 <title>Canvas</title>
 <link rel="icon" href="./icon.png" type="image/png" sizes="64x64">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">

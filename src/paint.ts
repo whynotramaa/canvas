@@ -1,5 +1,5 @@
 import type { Box, El } from './types';
-import { accent, css, desk, fontCss, fontOf, ink as inkColor, line, muted, paper, theme } from './look';
+import { accent, css, desk, faint, fontCss, fontOf, ink as inkColor, line, muted, paper, theme } from './look';
 import { ink, type Layer } from './ink';
 import { baseline, LINE, widthIn } from './text';
 
@@ -85,7 +85,7 @@ export function paint(ctx: CanvasRenderingContext2D, el: El, k: number, ox: numb
     if (el.backgroundColor !== 'transparent') { ctx.fillStyle = css(el.backgroundColor); ctx.fill(); }
     ctx.lineWidth = 1 / Math.min(1, k); ctx.strokeStyle = line(); ctx.stroke();
     const size = Math.min(22, 13 / Math.min(1, k));
-    if (size * k > 4) { ctx.font = `500 ${size}px ${UI}`; ctx.fillStyle = muted(); ctx.fillText(clip(el.name || 'Frame', w, t => ctx.measureText(t).width), 0, -size * .55); }
+    if (size * k > 4) { ctx.font = `500 ${size}px ${UI}`; ctx.fillStyle = faint(); ctx.fillText(clip(el.name || 'Frame', w, t => ctx.measureText(t).width), 0, -size * .55); }
   } else {
     ctx.lineCap = ctx.lineJoin = 'round';
     const alpha = ctx.globalAlpha, stroke = css(el.strokeColor), back = css(el.backgroundColor), fine = k * (.4 + el.strokeWidth * .3) > .55 && Math.max(w, h) * k > 26;

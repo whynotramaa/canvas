@@ -15,6 +15,7 @@ const only = process.argv[2] ?? '';
 const check = async (name: string, job: () => Promise<string | void>) => { if (!new RegExp(only).test(name)) return; try { console.log(`pass  ${name}${await job().then(s => s ? `, ${s}` : '')}`); } catch (e) { failed++; console.log(`FAIL  ${name}\n${(e as Error).message}`); } };
 const ready = `!!document.querySelector('.name span')?.textContent`;
 const keep = `window.__blobs = []; { const make = URL.createObjectURL; URL.createObjectURL = b => { __blobs.push(b); return make.call(URL, b); }; HTMLAnchorElement.prototype.click = () => {}; }`;
+const fresh = async (p: Awaited<ReturnType<typeof a.open>>) => { const name = `document.querySelector('.name span').textContent`, was = await p.run<string>(name); await p.key('KeyN', 'n', 1); await p.until(`${name} !== ${JSON.stringify(was)}`); };
 const press = (name: string) => `[...document.querySelectorAll('button')].find(b => b.textContent.startsWith(${JSON.stringify(name)}) || b.ariaLabel === ${JSON.stringify(name)}).click()`;
 try {
   await check('A shape is still there after a reload', async () => {
@@ -39,7 +40,7 @@ try {
   });
   await check('An arrow follows its box through move and undo', async () => {
     const p = await a.open(url);
-    await p.until(ready); await p.key('KeyN', 'n', 1); await p.until(`document.querySelector('.name span').textContent.startsWith('Untitled 2')`);
+    await p.until(ready); await fresh(p);
     await p.key('Digit2', '2'); await p.drag(200, 200, 360, 280); await p.key('Digit2', '2'); await p.drag(620, 200, 780, 280);
     await p.key('Digit5', '5'); await p.drag(280, 240, 700, 240); await p.key('Escape', 'Escape');
     const arrow = () => p.run(`${saved}.then(l => { const e = l.find(e => e.type === 'arrow' && e.startBinding && e.endBinding && e.id !== 'arrow-1'); return e && [e.x, e.y, ...e.points.at(-1)].map(Math.round); })`);
@@ -52,7 +53,7 @@ try {
   await check('An edit reaches a second browser', async () => {
     for (let i = 0; i < 100; i++) { if (await fetch(`http://localhost:${port}/`, { headers: { origin: 'http://localhost' } }).then(r => r.status === 404, () => false)) break; await Bun.sleep(200); }
     const p = await a.open(url);
-    await p.until(ready); await p.key('KeyN', 'n', 1); await p.until(`document.querySelector('.name span').textContent.startsWith('Untitled 2')`); await p.key('Digit2', '2'); await p.drag(200, 200, 360, 280); await p.key('KeyU', 'u', 1); await p.until(`!!document.querySelector('.at-share')`); await p.run(press('Create link'));
+    await p.until(ready); await fresh(p); await p.key('Digit2', '2'); await p.drag(200, 200, 360, 280); await p.key('KeyU', 'u', 1); await p.until(`!!document.querySelector('.at-share')`); await p.run(press('Create link'));
     await p.until(`!!document.querySelector('.at-share input[readonly]')`); const link = await p.run(`document.querySelector('.at-share input[readonly]').value`);
     await p.until(`document.querySelector('.strip .share').textContent.startsWith('Shared')`);
     const q = await b.open(link);

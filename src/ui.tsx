@@ -68,7 +68,7 @@ function Backs({ name = 'Fill', value, none, pick }: { name?: string; value: str
   const list = [none, ...PALES], own = !list.some(([hex]) => hex === value);
   return <div className="r"><span>{name}</span><div className="seg backs" role="group" aria-label="Background colour">
     {list.map(([hex, text]) => <button key={hex} className={'back' + (hex === value ? ' on' : '')} aria-label={text} title={text} aria-pressed={hex === value} onClick={() => pick(hex)}><i className={hex === 'transparent' ? 'nil' : ''} style={hex === 'transparent' ? undefined : { background: css(hex) }} /></button>)}
-    <label className={'back own' + (own ? ' on' : '')} title="Your own colour"><i style={own ? { background: css(value) } : undefined}>{!own && <Svg name="plus" />}</i><input key={value} type="color" aria-label="Your own colour" defaultValue={value === 'transparent' ? '#ffffff' : plain(css(value))} ref={el => { if (el) el.onchange = () => pick(stored(el.value)); }} /></label>
+    <label className={'back own' + (own ? ' on' : '')} title="Your own colour"><i style={own ? { background: css(value) } : undefined}>{!own && <Svg name="plus" />}</i><input key={css(value)} type="color" aria-label="Your own colour" defaultValue={value === 'transparent' ? '#ffffff' : plain(css(value))} ref={el => { if (el) el.onchange = () => pick(stored(el.value)); }} /></label>
   </div></div>;
 }
 function PaperCard() {
@@ -186,8 +186,8 @@ function Head() {
 }
 const Bold = ({ text, q }: { text: string; q: string }) => { const i = text.toLowerCase().indexOf(q.toLowerCase()); return i < 0 || !q ? <>{text}</> : <>{text.slice(0, i)}<mark>{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>; };
 function Mini({ page }: { page: Page }) {
-  const [url, setUrl] = useState('');
-  useEffect(() => { let u = '', live = true; void app.thumbUrl(page).then(x => { u = x; if (live) setUrl(x); else URL.revokeObjectURL(x); }).catch(() => {}); return () => { live = false; if (u) URL.revokeObjectURL(u); }; }, [page.id]);
+  const [url, setUrl] = useState(''), dark = use(s => s.dark);
+  useEffect(() => { let u = '', live = true; void app.thumbUrl(page).then(x => { u = x; if (live) setUrl(x); else URL.revokeObjectURL(x); }).catch(() => {}); return () => { live = false; if (u) URL.revokeObjectURL(u); }; }, [page.id, dark]);
   return <span className="mini">{url && <img src={url} alt="" />}</span>;
 }
 interface Hit { id: string; body: ReactNode; run: () => unknown; cmd?: boolean }
@@ -271,6 +271,7 @@ function Thread() {
 }
 export function Ui() {
   const mode = use(s => s.mode), panel = use(s => s.panel), note = use(s => s.note), empty = use(s => s.empty), away = use(s => s.away), picked = use(s => !!s.picked), thread = use(s => s.thread), page = mode === 'page';
+  use(s => s.dark);
   return <div className="ui" onPointerDown={e => { const t = e.target as HTMLElement; if (t.closest('button') || t.closest('.tray')) { if (!(document.activeElement as HTMLElement | null)?.closest('[data-panel]')) e.preventDefault(); } }}>
     <Head />
     {empty && (page || mode === 'overview') && <p className="blank">{page ? <><span className="wide">Press R and drag to draw a box, or press ? for every shortcut.</span><span className="phone">Pick a tool below and drag to draw.</span></> : 'No pages. Make one to start drawing.'}</p>}
