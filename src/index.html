@@ -1,22 +1,37 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ffffff">
-<meta name="referrer" content="no-referrer">
-<meta name="description" content="A fast whiteboard you drive from the keyboard. It opens Excalidraw files and needs no account.">
-<script>{ let kept; try { kept = localStorage.getItem('canvas-theme'); } catch {} document.documentElement.dataset.theme = kept || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }</script>
-<title>Canvas</title>
-<link rel="icon" href="./icon.png" type="image/png" sizes="64x64">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./touch.png">
-<link rel="stylesheet" href="./style.css">
-</head>
-<body>
-<main id="canvas" tabindex="0" aria-label="Drawing"></main>
-<div id="ui"></div>
-<script type="module" src="./main.tsx"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="A fast whiteboard you drive from the keyboard. It opens Excalidraw files and needs no account."
+    />
+    <script>
+      {
+        let kept;
+        try {
+          kept = localStorage.getItem('canvas-theme');
+        } catch {}
+        document.documentElement.dataset.theme =
+          kept || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      }
+    </script>
+    <title>Canvas</title>
+    <link rel="icon" href="./icon.png" type="image/png" sizes="64x64" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./touch.png" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main id="canvas" tabindex="0" aria-label="Drawing"></main>
+    <div id="ui"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
 </html>

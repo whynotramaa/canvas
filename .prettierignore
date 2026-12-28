@@ -1,0 +1,5 @@
+dist/
+design/
+bun.lock
+check/sample.excalidraw
+*.md

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "bun build.ts --serve",
     "build": "bun build.ts",
+    "format": "prettier --write .",
     "typecheck": "tsc --noEmit && tsc --noEmit -p worker",
     "test": "bun test src",
     "check": "bun check/run.ts",
@@ -24,6 +25,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "lucide-static": "^1.96.0",
+    "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "wrangler": "^4.177.0"
   }
