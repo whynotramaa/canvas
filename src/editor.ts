@@ -4,7 +4,7 @@ import { bump, Scene, uid } from './scene';
 import type { View } from './view';
 import type { Renderer } from './render';
 import { bounds, center, contains, extent, grow, inside, isLinear, isShape, localBox, midpoint, outline, overlaps, touches, trace, turn, union } from './geom';
-import { accent, colorOf, css, fill, fontCss, fontNumber, fontOf, FONTS, ink, MARKER, paper, pathOf, stroke, styled, styleOf, widthOf, type Color, type FontGroup, type Path, type Style } from './look';
+import { accent, colorOf, css, fill, fontCss, fontNumber, fontOf, FONTS, MARKER, muted, paper, pathOf, sloppy, slopOf, stroke, styled, styleOf, widthOf, type Color, type FontGroup, type Path, type Slop, type Style } from './look';
 import { bindTo, cornered, fitBox, reroute, straighten, target, withPoints, worldPoints } from './links';
 import { flow, LINE, room, settle, SIZES } from './text';
 import { create } from './files';
@@ -14,7 +14,7 @@ import { get, set, type Ends, type Picked, type Tool } from './state';
 type Move = PointerEvent | MouseEvent;
 interface Act { move(p: Pt, e: Move): void; up(p: Pt, e: Move): void; stop?(): void }
 type Grip = { kind: 'size'; x: -1 | 0 | 1; y: -1 | 0 | 1 } | { kind: 'turn' } | { kind: 'point'; i: number } | { kind: 'mid'; i: number };
-interface Defaults { color: Color; fill: 'none' | 'solid' | 'hatch'; back: string | null; style: Style; path: Path | null; ends: Ends; width: number; font: string; size: number }
+interface Defaults { color: Color; fill: 'none' | 'solid' | 'hatch'; back: string | null; slop: Slop; style: Style; path: Path | null; ends: Ends; width: number; font: string; size: number }
 const after = (key: string) => generateKeyBetween(key, null);
 export const WIDTHS = [1, 2, 4];
 const EDGE = 4;
@@ -22,7 +22,7 @@ const TURN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://w
 
 export class Editor {
   tool: Tool = 'select';
-  next: Defaults = { color: 'ink', fill: 'none', back: null, style: 'pencil', path: null, ends: 'arrow', width: 2, font: 'Gaegu', size: 16 };
+  next: Defaults = { color: 'ink', fill: 'none', back: null, slop: 1, style: 'pencil', path: null, ends: 'arrow', width: 2, font: 'Gaegu', size: 16 };
   space = false;
   inGroup: string | null = null;
   pins = new Set<string>();
@@ -409,7 +409,9 @@ export class Editor {
   base(type: string): Partial<El> {
     const n = this.next, bg = n.fill === 'none' || type === 'arrow' || type === 'line' || type === 'freedraw' || type === 'text' ? 'transparent' : n.back ?? fill(n.color);
     const el = create(type, { strokeColor: stroke(n.color), backgroundColor: bg, fillStyle: n.fill === 'hatch' ? 'hachure' : 'solid', strokeWidth: n.width, index: this.scene.nextIndex() });
-    return { ...el, ...styled(el, n.style) };
+    if (type === 'text') return el;
+    const out = { ...el, ...styled(el, n.style) };
+    return type === 'freedraw' ? out : { ...out, ...sloppy(out, n.slop) };
   }
   private shaping(p: Pt, type: string): Act {
     const el = this.base(type) as El;
@@ -623,6 +625,8 @@ export class Editor {
   toggleFill() { const p = this.summary(); this.setFill((p?.fill ?? this.next.fill) === 'none' ? 'solid' : 'none'); }
   private drawn = (el: El) => isShape(el) || isLinear(el) || el.type === 'freedraw';
   setStyle(s: Style) { this.keep({ style: s }); this.look(el => this.drawn(el) ? styled(el, s) : null); }
+  setSlop(slop: Slop) { this.keep({ slop }); this.look(el => isShape(el) || isLinear(el) ? sloppy(el, slop) : null); }
+  cycleSlop() { this.setSlop(((this.summary()?.slop ?? this.next.slop) + 1) % 3 as Slop); }
   setWidth(w: number) { this.keep({ width: w }); this.look(el => this.drawn(el) ? { strokeWidth: el.customData?.marker ? w * 7 : w } : null); }
   setPath(path: Path) {
     this.keep({ path });
@@ -668,7 +672,7 @@ export class Editor {
       kind, count: els.length, color: els.every(el => el.strokeColor === drawn.strokeColor || el.type === 'image') ? color : null,
       fill: !bg || bg.backgroundColor === 'transparent' ? 'none' : bg.fillStyle === 'solid' ? 'solid' : 'hatch', style: styleOf(drawn), width: widthOf(drawn),
       path: line ? pathOf(line) : 'straight', ends: !line || !line.startArrowhead && !line.endArrowhead ? 'none' : line.startArrowhead && line.endArrowhead ? 'both' : 'arrow',
-      font: text ? fontOf(text) : this.next.font, size: text?.fontSize ?? this.next.size, words: !!text, fillable: !!plane, shaped: !!bg, back: !plane ? 'transparent' : plane.type === 'text' ? plane.customData?.back ?? 'transparent' : plane.backgroundColor, grouped: els.length > 1 && !!g && els.every(el => el.groupIds.includes(g)), arrows: els.some(isLinear),
+      font: text ? fontOf(text) : this.next.font, size: text?.fontSize ?? this.next.size, words: !!text, fillable: !!plane, shaped: !!bg, slop: bg ?? line ? slopOf((bg ?? line)!) : null, back: !plane ? 'transparent' : plane.type === 'text' ? plane.customData?.back ?? 'transparent' : plane.backgroundColor, grouped: els.length > 1 && !!g && els.every(el => el.groupIds.includes(g)), arrows: els.some(isLinear),
     };
   }
 
@@ -741,7 +745,7 @@ export class Editor {
     const dot = ([x, y]: Pt, r = 3) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = paper(); ctx.fill(); ctx.stroke(); };
     const loop = (pts: Pt[]) => { ctx.beginPath(); pts.forEach((p, i) => { const s = v.screen(...p); if (i) ctx.lineTo(...s); else ctx.moveTo(...s); }); ctx.closePath(); dotted(() => ctx.stroke()); };
     if (this.aimed && this.scene.get(this.aimed.id)) loop(outline(this.scene.get(this.aimed.id)!));
-    const els = mode === 'preview' || this.renderer.ghost ? [] : this.scene.picked();
+    const els = mode === 'preview' || this.edit || this.renderer.ghost ? [] : this.scene.picked();
     if (mode !== 'page') {
       for (const el of els) { const [x, y] = v.screen(el.x, el.y); ctx.beginPath(); ctx.roundRect(x, y, el.width * z, el.height * z, 16 * z); dotted(() => ctx.stroke()); }
     } else if (els.length === 1 && isLinear(els[0]!)) {
@@ -753,7 +757,7 @@ export class Editor {
       if (els.length > 1 && els.length <= 60) { ctx.globalAlpha = .45; for (const el of els) if (!el.points) loop(outline(el)); ctx.globalAlpha = 1; }
       const pts = ([[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]] as Pt[]).map(p => turn(p, c, f.angle));
       loop(pts);
-      if (!this.edit) for (const p of pts) spot(v.screen(...p));
+      for (const p of pts) spot(v.screen(...p));
     }
     if (this.marquee) {
       const [x, y] = v.screen(this.marquee[0], this.marquee[1]), w = (this.marquee[2] - this.marquee[0]) * z, h = (this.marquee[3] - this.marquee[1]) * z;
@@ -764,7 +768,7 @@ export class Editor {
       if (!el) continue;
       const [x, y] = v.screen(el.x, el.y), on = get().thread === id;
       ctx.beginPath(); ctx.roundRect(x - 14, y + 2, 28, 28, [4, 14, 14, 14]);
-      ctx.fillStyle = on ? color : ink(); ctx.fill();
+      ctx.fillStyle = on ? color : muted(); ctx.fill();
       ctx.fillStyle = paper(); ctx.font = '500 13px "Haffer", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(el.notes?.length ?? 0), x, y + 20.5); ctx.textAlign = 'left';
     }
     this.extras(ctx);

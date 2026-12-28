@@ -8,7 +8,7 @@ The drawing fills the window. A few small white cards sit on top of it, each wit
 
 In the overview, each page is a card too. Opening the overview shrinks the page into its card, and opening a page grows it back.
 
-The interface is black and white with one warm colour, so the drawing holds the rest.
+The interface is black and white, so the drawing holds all the colour.
 
 ## Borders
 
@@ -69,6 +69,7 @@ Haffer, Matter, Apple Garamond and Behind The Nineties load from the computer, n
 | Setting | Choices |
 |---|---|
 | Style | Pencil, pen, highlighter, dashed |
+| Sloppiness | Neat, sketchy, sloppy |
 | Path | Straight, curve, elbow |
 | Ends | None, arrow, both |
 | Width | Thin, medium, bold |
@@ -82,7 +83,9 @@ A file may use a line style that is not in this table, such as a dotted line. Ca
 - The main button and the active tool are near black, or near white in dark mode.
 - A selection is a fine dotted outline, 4px outside the shape, with a 4px dot on each corner. It has no solid frame and no ring handles. New text starts at 16px.
 - Every card in the top and bottom bars is 48px tall, and its content is centred.
-- Orange-red marks selection, focus and the text cursor. It never appears in an icon. There is no other colour in the interface.
+- Selection, focus and the text cursor use the ink colour, which is black in light mode and white in dark mode. The interface has no accent colour.
+- Text shows only a blinking cursor while you type. The selection outline is hidden until you finish.
+- **Back to content** appears above the toolbar when no shape is in view.
 - Text is at least 4.5:1 against its background, including coloured text on its matching fill.
 - Dark mode has its own values. It is not an inverted light mode.
 
@@ -96,7 +99,7 @@ A file always stores the light value. Dark mode changes the colour only on scree
 
 Every drawing and editing action has a shortcut of one or two keys. File actions are in the menu. The groups follow one rule:
 
-- A number picks a tool.
+- The first letter of a tool picks it, as in Excalidraw. `V` is select and `O` is ellipse. The numbers work too.
 - `Shift` and a number pick a colour, in the order the colours appear.
 - `Alt` and a letter change a style, or act on a page.
 - `Ctrl` and a letter edit, as in other apps. On a Mac, use `Cmd`.
@@ -119,16 +122,16 @@ Repeat `Alt` + `W`, `A`, `R` or `X` to move to the next font in that group. Whil
 
 | Action | Keys |
 |---|---|
-| Select | `1` |
-| Rectangle | `2` |
-| Diamond | `3` |
-| Ellipse | `4` |
-| Arrow | `5` |
-| Line | `6` |
-| Pencil | `7` |
-| Text | `8` |
-| Image | `9` |
-| Eraser | `0` |
+| Select | `V` or `1` |
+| Rectangle | `R` or `2` |
+| Diamond | `D` or `3` |
+| Ellipse | `O` or `4` |
+| Arrow | `A` or `5` |
+| Line | `L` or `6` |
+| Pencil | `P` or `7` |
+| Text | `T` or `8` |
+| Image | `I` or `9` |
+| Eraser | `E` or `0` |
 | Hand | `H` |
 
 ### Colours
@@ -153,6 +156,7 @@ Repeat `Alt` + `W`, `A`, `R` or `X` to move to the next font in that group. Whil
 | Pen | `Alt` + `O` |
 | Highlighter | `Alt` + `M` |
 | Dashed | `Alt` + `-` |
+| Sloppiness | `S` |
 | Next path | `Alt` + `L` |
 | Next arrow end | `Alt` + `.` |
 | Thinner | `[` |
@@ -198,7 +202,7 @@ Repeat `Alt` + `W`, `A`, `R` or `X` to move to the next font in that group. Whil
 | New page | `Alt` + `N` |
 | Previous page | `Alt` + `J` |
 | Next page | `Alt` + `K` |
-| Search | `/` |
+| Search and commands | `Ctrl` + `K` or `/` |
 | Share | `Alt` + `U` |
 | Comment | `Alt` + `C` |
 | Rename page | `F2` |

@@ -2,18 +2,18 @@ import * as app from './app';
 import { COLORS, fontsHere, type Color } from './look';
 import { get, set, type Panel, type Tool } from './state';
 
-export interface Command { name: string; keys: string; section?: Section; run(e?: KeyboardEvent): unknown; when?: () => boolean; hide?: boolean; find?: string }
+export interface Command { name: string; keys: string; section?: Section; run(e?: KeyboardEvent): unknown; when?: () => boolean; hide?: boolean; find?: string; also?: string }
 type Section = 'Tools' | 'Colours' | 'Lines' | 'Text' | 'Edit' | 'Pages and view';
 export const SECTIONS: Section[] = ['Tools', 'Colours', 'Lines', 'Text', 'Edit', 'Pages and view'];
 const ed = app.ed, page = () => get().mode === 'page', some = () => page() && !!get().picked, wall = () => get().mode === 'overview';
 export const toggle = (panel: Panel) => set({ panel: get().panel === panel ? null : panel, thread: null, quiet: false });
 const peek = (panel: Panel) => { if (get().picked) set({ panel, quiet: true }); };
-const tool = (name: string, keys: string, t: Tool): Command => ({ name, keys, section: 'Tools', run: () => ed().pick(t), when: page });
+const tool = (name: string, keys: string, t: Tool, also?: string): Command => ({ name, keys, also, section: 'Tools', run: () => ed().pick(t), when: page });
 const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 const font = (name: string, keys: string, group: 'Handwritten' | 'Sans' | 'Serif' | 'Mono'): Command => ({ name, keys, section: 'Text', when: page, find: name + ' font', run: async () => { ed().cycleFont(group, await fontsHere()); if (get().picked?.words) peek('font'); } });
 export const COMMANDS: Command[] = [
-  tool('Select', '1', 'select'), tool('Rectangle', '2', 'rectangle'), tool('Diamond', '3', 'diamond'), tool('Ellipse', '4', 'ellipse'), tool('Arrow', '5', 'arrow'), tool('Line', '6', 'line'),
-  tool('Pencil', '7', 'pencil'), tool('Text', '8', 'text'), tool('Image', '9', 'image'), tool('Eraser', '0', 'eraser'), tool('Hand', 'H', 'hand'),
+  tool('Select', 'V', 'select', '1'), tool('Rectangle', 'R', 'rectangle', '2'), tool('Diamond', 'D', 'diamond', '3'), tool('Ellipse', 'O', 'ellipse', '4'), tool('Arrow', 'A', 'arrow', '5'), tool('Line', 'L', 'line', '6'),
+  tool('Pencil', 'P', 'pencil', '7'), tool('Text', 'T', 'text', '8'), tool('Image', 'I', 'image', '9'), tool('Eraser', 'E', 'eraser', '0'), tool('Hand', 'H', 'hand'),
   ...COLORS.map((c: Color, i): Command => ({ name: cap(c), keys: `Shift ${i + 1}`, section: 'Colours', when: page, run: () => ed().setColor(c) })),
   { name: 'Fill on or off', keys: 'Alt I', section: 'Colours', when: page, run: () => { ed().toggleFill(); if (get().picked?.fillable) peek('style'); } },
   { name: 'Background', keys: 'B', section: 'Colours', find: 'Background fill colour', when: () => page() && !!get().picked?.fillable, run: () => toggle('style') },
@@ -22,6 +22,7 @@ export const COMMANDS: Command[] = [
   { name: 'Pen', keys: 'Alt O', section: 'Lines', find: 'Pen line', when: page, run: () => ed().setStyle('pen') },
   { name: 'Highlighter', keys: 'Alt M', section: 'Lines', when: page, run: () => ed().setStyle('marker') },
   { name: 'Dashed', keys: 'Alt -', section: 'Lines', find: 'Dashed line', when: page, run: () => ed().setStyle('dashed') },
+  { name: 'Sloppiness', keys: 'S', section: 'Lines', when: page, run: () => { ed().cycleSlop(); if (get().picked?.slop != null) peek('style'); } },
   { name: 'Next path', keys: 'Alt L', section: 'Lines', when: page, run: () => { ed().cyclePath(); if (get().picked?.arrows) peek('style'); } },
   { name: 'Next arrow end', keys: 'Alt .', section: 'Lines', when: page, run: () => { ed().cycleEnds(); if (get().picked?.arrows) peek('style'); } },
   { name: 'Thinner', keys: '[', section: 'Lines', when: page, run: () => ed().step(-1) },
@@ -46,11 +47,12 @@ export const COMMANDS: Command[] = [
   { name: 'Next page', keys: 'Alt K', section: 'Pages and view', when: page, run: () => app.step(1) },
   { name: 'Rename page', keys: 'F2', section: 'Pages and view', when: () => page() || wall(), run: () => { if (page() || app.chosen().length) set({ panel: 'rename' }); } },
   { name: 'Tag page', keys: '#', section: 'Pages and view', when: () => page() || wall(), run: () => { if (page() || app.chosen().length) set({ panel: 'tags' }); } },
-  { name: 'Search', keys: '/', section: 'Pages and view', hide: false, run: () => toggle('search') },
+  { name: 'Search', keys: 'Ctrl K', also: '/', section: 'Pages and view', hide: false, run: () => toggle('search') },
   { name: 'Share', keys: 'Alt U', section: 'Pages and view', when: page, run: () => toggle('share') },
   { name: 'Comment', keys: 'Alt C', section: 'Pages and view', when: page, run: () => app.comment() },
   { name: 'Menu', keys: 'Alt Q', section: 'Pages and view', run: () => toggle('menu') },
   { name: 'Zoom in', keys: '+', section: 'Pages and view', run: () => ed().view.zoom(1.25) }, { name: 'Zoom out', keys: '-', section: 'Pages and view', run: () => ed().view.zoom(.8) },
+  { name: 'Back to content', keys: '', when: () => page() && get().away, run: () => app.fit() },
   { name: 'Fit page', keys: 'Shift 0', section: 'Pages and view', run: () => app.fit() }, { name: 'Actual size', keys: 'Shift 9', section: 'Pages and view', run: () => app.zoomTo(1) },
   { name: 'Close or stop', keys: 'Esc', section: 'Pages and view', hide: true, run: () => app.back() },
   { name: 'All shortcuts', keys: '?', section: 'Pages and view', run: () => toggle('keys') },
@@ -72,6 +74,7 @@ for (const c of COMMANDS) {
   const parts = c.keys.split(' '), key = parts.pop()!;
   if ('+/?#'.includes(key)) continue;
   table.set([...parts, CODES[key] ?? (/\d/.test(key) ? 'Digit' + key : 'Key' + key)].join(' '), c);
+  if (/^\d$/.test(c.also ?? '')) table.set('Digit' + c.also, c);
 }
 const go = (c: Command, e: KeyboardEvent) => { if (c.when && !c.when()) return false; e.preventDefault(); if (!e.repeat || ['Undo', 'Redo', 'Zoom in', 'Zoom out', 'Next shape', 'Thinner', 'Thicker', 'Duplicate'].includes(c.name)) app.run(() => c.run(e)); return true; };
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -82,8 +85,9 @@ export function listen() {
     const target = e.target as HTMLElement, typing = target.matches?.('input, textarea'), ctrl = e.ctrlKey || e.metaKey, mods = [ctrl && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift'].filter(Boolean).join(' ');
     if (e.getModifierState?.('AltGraph')) { if (typing) return; }
     if (typing && !ctrl && !e.altKey) { if (e.key === 'Escape') { e.preventDefault(); app.run(() => app.back()); } return; }
-    if (typing && ctrl) return;
+    if (typing && ctrl && e.code !== 'KeyK') return;
     const inPanel = !!target.closest?.('[data-panel]');
+    if (ctrl && e.code === 'KeyK' && !e.shiftKey && !e.altKey) { ed().finish(); go(byName('Search'), e); return; }
     if (inPanel && !ctrl && !e.altKey && e.key !== 'Escape') return;
     if (target !== ed().host && target !== document.body && (e.key === 'Enter' || e.key === ' ' || e.key === 'Tab')) return;
     if (!ctrl && !e.altKey) {

@@ -58,7 +58,7 @@ export function bounds(el: El): Box {
   const c = center(el);
   return extent(([[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]]] as Pt[]).map(p => turn(p, c, el.angle)));
 }
-export const pad = (el: El) => el.type === 'comment' ? 0 : el.customData?.page || el.customData?.snap ? 64 : el.type === 'frame' ? 28 : el.strokeWidth * 2 + (el.type === 'arrow' ? 14 : 5);
+export const pad = (el: El) => el.type === 'comment' ? 0 : el.customData?.page || el.customData?.snap ? 64 : el.type === 'frame' ? 28 : el.strokeWidth * 2 + (el.type === 'arrow' ? 22 : 15);
 
 export function corners(el: El): Pt[] {
   const { width: w, height: h } = el;

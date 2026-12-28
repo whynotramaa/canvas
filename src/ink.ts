@@ -1,6 +1,6 @@
 import { getStroke } from 'perfect-freehand';
 import type { El, Pt } from './types';
-import { styleOf } from './look';
+import { slopOf, styleOf } from './look';
 import { corners, isLinear, isShape, trace } from './geom';
 
 export interface Pen {
@@ -61,6 +61,21 @@ function strands(points: Pt[], w: number, taper: number, rnd: () => number, inne
       px = x; py = y;
     }
   }
+}
+function wobble(points: Pt[], slop: number, rnd: () => number, open: boolean, joined: boolean): Pt[] {
+  const p = sample(points, 10), last = p.length - 1;
+  if (last < 1) return points;
+  let total = 0;
+  for (let i = 1; i <= last; i++) total += Math.hypot(p[i]![0] - p[i - 1]![0], p[i]![1] - p[i - 1]![1]);
+  const size = Math.min(1, total / 70), amp = slop * 1.15 * size, bow = open ? (rnd() - .5) * slop * 2.4 * Math.min(1.4, total / 160) : 0, a = rnd() * 6.3, b = rnd() * 6.3, end = open && !joined ? slop * 2.2 * size : 0;
+  const from: Pt = [(rnd() - .5) * end, (rnd() - .5) * end], to: Pt = [(rnd() - .5) * end, (rnd() - .5) * end];
+  let run = 0;
+  return p.map((q, i) => {
+    const l = p[Math.max(0, i - 1)]!, r = p[Math.min(last, i + 1)]!, d = Math.hypot(r[0] - l[0], r[1] - l[1]) || 1, t = run / total;
+    const off = (amp * (Math.sin(run / 23 + a) * .6 + Math.sin(run / 9.5 + b) * .25) + bow * Math.sin(Math.PI * t)) * (joined ? Math.min(1, run / 24, (total - run) / 24) : 1);
+    run += Math.hypot(r[0] - q[0], r[1] - q[1]);
+    return [q[0] + (l[1] - r[1]) / d * off + from[0] * (1 - t) + to[0] * t, q[1] + (r[0] - l[0]) / d * off + from[1] * (1 - t) + to[1] * t] as Pt;
+  });
 }
 function rounded(points: Pt[], radius: number): Pt[] {
   const out: Pt[] = [], n = points.length;
@@ -133,7 +148,7 @@ export function closed(el: El) {
   return !!p && p.length > 2 && el.type !== 'arrow' && Math.hypot(p[0]![0] - p.at(-1)![0], p[0]![1] - p.at(-1)![1]) < 8;
 }
 export function ink<T extends Pen>(el: El, fine: boolean, make: () => T): (Layer & { path: T })[] {
-  const out: (Layer & { path: T })[] = [], rnd = random(el.seed), style = styleOf(el), rough = style === 'pencil', s = el.strokeWidth;
+  const out: (Layer & { path: T })[] = [], rnd = random(el.seed), style = styleOf(el), rough = style === 'pencil', s = el.strokeWidth, level = slopOf(el), slop = fine || level > 1 ? level : 0;
   const add = (back: boolean, width: number, alpha = 1, dash: number[] | null = null) => { const path = make(); out.push({ path, back, width, alpha, dash }); return path; };
   if (el.backgroundColor !== 'transparent' && closed(el)) {
     const loop = silhouette(el), kind = el.fillStyle;
@@ -149,11 +164,16 @@ export function ink<T extends Pen>(el: El, fine: boolean, make: () => T): (Layer
     polyline(add(false, 0), getStroke(points, { size: Math.max(2, s * 2.4), thinning: .55, smoothing: .5, streamline: .45, simulatePressure: el.simulatePressure ?? !el.pressures?.length, last: true }) as Pt[], true);
     return out;
   }
-  const spines = body(el, rough && fine, rnd), solids: Pt[][] = [], heads: Spine[] = [];
+  let spines = body(el, slop > 0 || rough && fine, rnd);
+  const solids: Pt[][] = [], heads: Spine[] = [];
   if (isLinear(el) && spines[0]!.points.length > 1) {
     const path = spines[0]!.points, scale = s <= 1 ? .85 : s <= 2 ? 1 : 1.35;
     if (el.endArrowhead) head(el.endArrowhead, path, !!el.roundness, scale, heads, solids);
     if (el.startArrowhead) head(el.startArrowhead, [...path].reverse(), !!el.roundness, scale, heads, solids);
+  }
+  if (slop && el.type !== 'freedraw') {
+    const open = !el.roundness && el.type !== 'ellipse', twice = style !== 'dashed' && style !== 'marker' && (slop > 1 || !rough);
+    spines = spines.flatMap(({ points, taper }) => (twice ? [1, 2] : [1]).map(() => ({ taper, points: wobble(points, slop > 1 ? 2.8 : 1, rnd, open, isLinear(el)) })));
   }
   if (rough) {
     const w = s <= 1 ? s : s * 1.4 - .4;

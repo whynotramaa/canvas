@@ -18,8 +18,8 @@ export const colorOf = (hex: string) => COLORS.find(c => LIGHT[c][0] === hex || 
 export const theme = { dark: false };
 export const paper = () => (theme.dark ? '#161618' : '#ffffff');
 export const desk = () => (theme.dark ? '#0f0f11' : '#f5f5f6');
-export const accent = () => (theme.dark ? '#ff6b3d' : '#e8440f');
 export const ink = () => (theme.dark ? '#eeeef0' : '#1b1b1f');
+export const accent = ink;
 export const muted = () => (theme.dark ? '#a0a0a9' : '#66666e');
 export const line = () => (theme.dark ? '#313136' : '#e1e1e4');
 
@@ -73,11 +73,15 @@ export const fontsHere = () => (installed ??= Promise.all(GROUPS.flatMap(g => FO
 
 export type Style = 'pencil' | 'pen' | 'marker' | 'dashed';
 export const styleOf = (el: El): Style => el.customData?.marker ? 'marker' : el.strokeStyle === 'dashed' || el.strokeStyle === 'dotted' ? 'dashed' : el.roughness === 0 ? 'pen' : 'pencil';
+export type Slop = 0 | 1 | 2;
+export const slopOf = (el: El): Slop => el.type === 'freedraw' ? 0 : el.customData?.slop ?? Math.max(0, Math.min(2, Math.round(el.roughness)));
+export const sloppy = (el: El, slop: Slop): Partial<El> => ({ roughness: styleOf(el) === 'pencil' ? Math.max(1, slop) : 0, customData: { ...el.customData, slop } });
 export const MARKER_SCALE = 7;
 export const widthOf = (el: El) => el.customData?.marker ? el.strokeWidth / MARKER_SCALE : el.strokeWidth;
 export function styled(el: El, style: Style): Partial<El> {
   const was = styleOf(el), base = widthOf(el), { marker, was: before, ...rest } = el.customData ?? {};
-  const patch: Partial<El> = { roughness: style === 'pencil' ? 1 : 0, strokeStyle: style === 'dashed' ? 'dashed' : 'solid', strokeWidth: base, customData: rest };
+  const patch: Partial<El> = { roughness: style === 'pencil' ? Math.max(1, slopOf(el)) : 0, strokeStyle: style === 'dashed' ? 'dashed' : 'solid', strokeWidth: base, customData: rest };
+  if (el.type !== 'freedraw') rest.slop = slopOf(el);
   if (style === 'marker') Object.assign(patch, { strokeWidth: base * MARKER_SCALE, opacity: 45, customData: { ...rest, marker: 1, was: was === 'marker' ? before : el.strokeColor }, strokeColor: was === 'marker' ? el.strokeColor : MARKER });
   else if (was === 'marker') Object.assign(patch, { opacity: 100, strokeColor: el.strokeColor === MARKER ? before ?? stroke('ink') : el.strokeColor });
   return patch;

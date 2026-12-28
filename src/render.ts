@@ -79,7 +79,7 @@ export class Renderer {
   }
   changed(dirty: Box[], els: El[]) {
     this.overDirty = true;
-    if (!els.every(el => this.lifted.has(el.id))) for (const b of dirty) this.patches.push(b);
+    if (!els.length || !els.every(el => this.lifted.has(el.id))) for (const b of dirty) this.patches.push(b);
     this.schedule();
   }
   lift(ids: Iterable<string>) {

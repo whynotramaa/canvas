@@ -4,7 +4,7 @@ import { byName, COMMANDS, label, SECTIONS, toggle, type Command } from './comma
 import { ICONS, type Icon } from './icons';
 import { ink, PathText } from './ink';
 import { create } from './files';
-import { COLORS, css, fill, FONTS, fontsHere, fontStack, groupOf, GROUPS, picked as stored, plain, type FontGroup, type Path, type Style } from './look';
+import { COLORS, css, fill, FONTS, fontsHere, fontStack, groupOf, GROUPS, picked as stored, plain, type FontGroup, type Path, type Slop, type Style } from './look';
 import type { Page } from './store';
 import type { Pt } from './types';
 import { WIDTHS } from './editor';
@@ -19,7 +19,7 @@ function Act({ name, icon, cls = '', on, off, open, text }: { name: string; icon
 }
 const Sep = ({ cls = '' }) => <i className={'sep ' + cls} />;
 
-const drawn = (points: Pt[], width: number, seed = 7) => ink(create('line', { seed, points, strokeWidth: width, width: 1, height: 1 }), true, () => new PathText()).map((l, i) => <path key={i + width + ':' + points[0]} d={l.path.d} strokeWidth={l.width} opacity={l.alpha} />);
+const drawn = (points: Pt[], width: number, seed = 7, slop = 0) => ink(create('line', { seed, points, strokeWidth: width, width: 1, height: 1, customData: { slop } }), true, () => new PathText()).map((l, i) => <path key={i + width + ':' + points[0]} d={l.path.d} strokeWidth={l.width} opacity={l.alpha} />);
 const G = ({ children }: { children: ReactNode }) => <svg className="g" viewBox="0 0 56 24" aria-hidden="true">{children}</svg>;
 const wave: Pt[] = Array.from({ length: 12 }, (_, i) => [6 + i * 4, 12 - Math.sin(i / 11 * Math.PI * 2) * 5]);
 const bend: Pt[] = Array.from({ length: 11 }, (_, i) => { const t = i / 10; return [8 + 40 * t, 19 - 14 * (t * t * (3 - 2 * t))]; });
@@ -32,6 +32,7 @@ const STYLES: [Style, string, ReactNode][] = [
 const PATHS: [Path, string, ReactNode][] = [['straight', 'Straight', <G>{drawn([[8, 19], [48, 5]], 2)}</G>], ['curve', 'Curve', <G>{drawn(bend, 2)}</G>], ['elbow', 'Elbow', <G>{drawn([[8, 19], [28, 19], [28, 5], [48, 5]], 2)}</G>]];
 const ENDS: [Ends, string, ReactNode][] = [['none', 'No arrow', <G>{drawn(flat, 2)}</G>], ['arrow', 'Arrow', <G>{drawn(flat, 2)}{tip(49, 12, 1)}</G>], ['both', 'Both ends', <G>{drawn(flat, 2)}{tip(49, 12, 1)}{tip(7, 12, -1)}</G>]];
 const WIDE: [number, string, ReactNode][] = [[1, 'Thin', <G>{drawn(flat, 1)}</G>], [2, 'Medium', <G>{drawn(flat, 2.2)}</G>], [4, 'Bold', <G>{drawn(flat, 4)}</G>]];
+const SLOPS: [Slop, string, ReactNode][] = [[0, 'Neat', <G><path d="M7 12H49" strokeWidth="2" /></G>], [1, 'Sketchy', <G><path d="M7 13C16 9 22 15 31 12S43 10 49 12" strokeWidth="2" /></G>], [2, 'Sloppy', <G><path d="M7 14C15 5 20 19 29 11S42 7 49 13M8 11C18 16 24 7 34 13S45 14 48 10" strokeWidth="1.6" /></G>]];
 const FILLS: ['solid' | 'hatch', string, ReactNode][] = [
   ['solid', 'Solid', <G><rect x="14" y="3" width="28" height="18" rx="5" strokeWidth="1.6" fill="var(--ink)" /></G>],
   ['hatch', 'Hatched', <G><rect x="14" y="3" width="28" height="18" rx="5" strokeWidth="1.6" /><path d="M18 19L27 5M25 19L34 5M32 19L39 8" strokeWidth="1.2" /></G>],
@@ -82,6 +83,7 @@ function StyleCard() {
     {p.fillable && <Backs value={p.back} none={['transparent', 'No fill']} pick={c => e.setBack(c)} />}
     {p.shaped && <Row name="Pattern" list={FILLS} value={p.fill === 'none' ? null! : p.fill} pick={v => e.setFill(v)} />}
     {(p.shaped || p.kind === 'line' || p.arrows) && <><Row name="Style" list={STYLES} value={p.style} pick={v => e.setStyle(v)} />
+    {p.slop !== null && <Row name="Sloppiness" list={SLOPS} value={p.slop} pick={v => e.setSlop(v)} />}
     {p.arrows && <Row name="Path" list={PATHS} value={p.path} pick={v => e.setPath(v)} />}
     {p.arrows && <Row name="Ends" list={ENDS} value={p.ends} pick={v => e.setEnds(v)} />}
     <Row name="Width" list={WIDE} value={WIDTHS.reduce((a, b) => Math.abs(b - p.width) < Math.abs(a - p.width) ? b : a)} pick={v => e.setWidth(v)} /></>}
@@ -215,7 +217,7 @@ function Search() {
   </Card>;
 }
 function Keys() {
-  return <Card name="Keyboard shortcuts" cls="keys" first={false}><h1>Keyboard shortcuts</h1><div className="kg">{SECTIONS.map(s => <section key={s}><h2>{s}</h2><dl>{COMMANDS.filter(c => c.section === s).map(c => <div key={c.name}><dt>{c.name}</dt><dd className="kk">{label(c.keys).split(' ').map(k => <kbd key={k}>{k}</kbd>)}</dd></div>)}</dl></section>)}</div></Card>;
+  return <Card name="Keyboard shortcuts" cls="keys" first={false}><h1>Keyboard shortcuts</h1><div className="kg">{SECTIONS.map(s => <section key={s}><h2>{s}</h2><dl>{COMMANDS.filter(c => c.section === s).map(c => <div key={c.name}><dt>{c.name}</dt><dd className="kk">{label(c.keys).split(' ').map(k => <kbd key={k}>{k}</kbd>)}{c.also && <><span>or</span><kbd>{c.also}</kbd></>}</dd></div>)}</dl></section>)}</div></Card>;
 }
 function Share() {
   use(s => s.epoch);
@@ -266,12 +268,12 @@ function Thread() {
   </Card>;
 }
 export function Ui() {
-  const mode = use(s => s.mode), panel = use(s => s.panel), note = use(s => s.note), empty = use(s => s.empty), picked = use(s => !!s.picked), thread = use(s => s.thread), page = mode === 'page';
+  const mode = use(s => s.mode), panel = use(s => s.panel), note = use(s => s.note), empty = use(s => s.empty), away = use(s => s.away), picked = use(s => !!s.picked), thread = use(s => s.thread), page = mode === 'page';
   return <div className="ui" onPointerDown={e => { const t = e.target as HTMLElement; if (t.closest('button') || t.closest('.tray')) { if (!(document.activeElement as HTMLElement | null)?.closest('[data-panel]')) e.preventDefault(); } }}>
     <Head />
-    {empty && (page || mode === 'overview') && <p className="blank">{page ? <><span className="wide">Press 2 and drag to draw a box, or press ? for every shortcut.</span><span className="phone">Pick a tool below and drag to draw.</span></> : 'No pages. Make one to start drawing.'}</p>}
+    {empty && (page || mode === 'overview') && <p className="blank">{page ? <><span className="wide">Press R and drag to draw a box, or press ? for every shortcut.</span><span className="phone">Pick a tool below and drag to draw.</span></> : 'No pages. Make one to start drawing.'}</p>}
     {page && <Undo cls="card tray corner left wide" />}
-    {page && <div className="dock">{picked && panel === 'style' && <StyleCard />}{picked && panel === 'font' && <FontCard />}{picked && panel === 'more' && <MoreCard />}{panel === 'tools' && <ToolsCard />}<Selection /><Toolbar /></div>}
+    {page && <div className="dock">{away && !panel && <button className="card b text" onClick={fire('Back to content')}>Back to content</button>}{picked && panel === 'style' && <StyleCard />}{picked && panel === 'font' && <FontCard />}{picked && panel === 'more' && <MoreCard />}{panel === 'tools' && <ToolsCard />}<Selection /><Toolbar /></div>}
     <Zoom />
     {panel === 'menu' && <MenuCard />}{panel === 'paper' && page && <PaperCard />}{panel === 'share' && <Share />}{panel === 'rename' && <Rename />}{panel === 'tags' && <Tags />}{panel === 'comment' && page && <Thread key={thread ?? 'new'} />}
     {(panel === 'search' || panel === 'keys') && <div className="veil" onPointerDown={() => set({ panel: null })} />}

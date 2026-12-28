@@ -66,6 +66,7 @@ export class Scene {
       if (cell) cell.add(id); else this.cells.set(key, new Set([id]));
     }
   }
+  any(area: Box) { for (const b of this.box.values()) if (overlaps(b, area)) return true; return false; }
   near(area: Box): string[] {
     const x1 = Math.floor(area[0] / CELL), y1 = Math.floor(area[1] / CELL), x2 = Math.floor(area[2] / CELL), y2 = Math.floor(area[3] / CELL);
     if ((x2 - x1 + 1) * (y2 - y1 + 1) > this.cells.size) return this.order.filter(id => overlaps(this.box.get(id)!, area));

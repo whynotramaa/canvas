@@ -146,6 +146,9 @@ function show(s: Scene, v: View, background = '#ffffff') {
 function goTo(v: View, spot: [number, number, number], glide = false) { if (glide) return v.glide(spot); v.set(...spot); renderer.redraw(); return Promise.resolve(); }
 export const fitted = (s = active, v = editor.view, limit = 1): [number, number, number] => { const list = s.list().filter(el => el.type !== 'comment'); return list.length ? v.around(union(list.map(bounds)), limit) : [-v.w / 2, -v.h / 2, 1]; };
 
+let awayTimer: ReturnType<typeof setTimeout> | undefined;
+function lookAway() { awayTimer ??= setTimeout(() => { awayTimer = undefined; const away = get().mode === 'page' && scene.order.length > 0 && !scene.any(view.area()); if (away !== get().away) set({ away }); }, 120); }
+const titled = (name: string) => { document.title = `${name} · Canvas`; };
 export async function openPage(id: string, find?: string) {
   if (!pages.has(id)) return;
   editor.finish();
@@ -161,7 +164,7 @@ export async function openPage(id: string, find?: string) {
   show(scene, view, page.background);
   goTo(view, page.view ?? fitted(scene, view));
   if (find) reveal(find);
-  document.title = page.name;
+  titled(page.name); lookAway();
   try { localStorage.setItem('canvas-page', id); } catch {}
   fetchImages(els);
   if (!versioned.has(id)) { versioned.set(id, Date.now()); void store.versionTimes(id).then(t => versioned.set(id, t.length ? Math.max(...t) : els.length ? 0 : Date.now())).catch(() => {}); }
@@ -250,7 +253,7 @@ export async function rename(page: Page, name: string) {
   const next = name.trim().slice(0, 200);
   if (!next || next === page.name) return;
   page.name = next; await same(page);
-  if (page.id === now) { document.title = next; link?.send({ meta: metaOf(page) }); }
+  if (page.id === now) { titled(next); link?.send({ meta: metaOf(page) }); }
 }
 export async function setPaper(color: string) {
   const page = current();
@@ -440,7 +443,7 @@ async function connect(page: Page) {
       if (m.files) { for (const f of m.files) if (f.dataURL?.startsWith('data:image/')) files.set(f.id, f); void store.saveFiles(m.files).catch(() => {}); images.size && m.files.forEach(f => images.delete(f.id)); fetchImages(scene.list()); }
       if (m.els) { const got = scene.receive(m.els); fetchImages(got); }
       if (m.meta && m.meta.background !== page.background && m.meta.at >= page.created && /^#[0-9a-f]{6}$/i.test(m.meta.background)) { page.background = m.meta.background; if (get().mode === 'page') { show(scene, view, page.background); renderer.redraw(); } void same(page); }
-      if (m.meta && (m.meta.name !== page.name) && m.meta.at >= page.created) { page.name = String(m.meta.name).slice(0, 200); void same(page); document.title = page.name; }
+      if (m.meta && (m.meta.name !== page.name) && m.meta.at >= page.created) { page.name = String(m.meta.name).slice(0, 200); void same(page); titled(page.name); }
     },
     peer: (id, p) => { if (p) peers.set(id, p); else peers.delete(id); renderer.touch(); },
     people: n => set({ people: n }),
@@ -516,7 +519,7 @@ function wire(s: Scene, v: View) {
   v.onChange = () => {
     if (editor.view !== v) return;
     clampPhone();
-    renderer.moved(); editor.place();
+    renderer.moved(); editor.place(); lookAway();
     set({ zoom: Math.round(v.z * 100) / 100 });
     if (s === scene && get().mode === 'page') { metaDirty = true; clearTimeout(viewTimer); viewTimer = setTimeout(() => { if (!editor.busy) void flush(); }, 1500); }
     if (get().thread || get().panel === 'tags' || get().panel === 'rename') set({ epoch: get().epoch + 1 });
@@ -541,7 +544,7 @@ export function mount(host: HTMLElement) {
       if (now) queue(els);
       if (source === 'local') broadcast(els);
       if (source === 'remote' && get().thread) set({ epoch: get().epoch + 1 });
-      set({ empty: !scene.order.length });
+      set({ empty: !scene.order.length }); lookAway();
     }
   };
   wall.onChange = (boxes, els, source) => {

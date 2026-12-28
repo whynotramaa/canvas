@@ -3,7 +3,7 @@ main = "index.ts"
 compatibility_date = "2026-10-01"
 
 [vars]
-ALLOWED_ORIGIN = "https://canvas-ruby-omega.vercel.app"
+ALLOWED_ORIGIN = "https://canvas.ramaa.tech"
 
 [[durable_objects.bindings]]
 name = "ROOMS"
