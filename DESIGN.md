@@ -4,36 +4,50 @@ Read this before you change any screen. Exact values live in `design/mock.css`. 
 
 ## The idea
 
-A page is a sheet on a desk. The desk is cool gray, and the sheet is white with a 1px border and a 12px radius. The controls sit directly on the desk, so they need no boxes, borders or shadows of their own.
+A page is a white sheet on a pale desk. In the overview, each page is the same sheet drawn smaller. Opening the overview shrinks the sheet into its card, and opening a page grows it back.
 
-In the overview, each page is the same sheet drawn smaller. Opening the overview shrinks the sheet into its card, and opening a page grows it back.
+The interface is black, white and warm gray, so the drawing holds the colour.
 
-The drawing holds the colour. Around it, only the active tool, the main button and the current selection are blue.
+## Depth
+
+There are no shadows. Three things show depth:
+
+- Three close tones: the desk is darkest, control groups are lighter, and the sheet is lightest.
+- A 1px solid border around every control group, sheet and card.
+- A 1px dotted line outside the sheet, cards and search window. Dotted lines also separate the parts of a control group.
 
 ## Layout
 
 | Part | Desktop | Phone |
 |---|---|---|
-| Top strip, 48px | Menu, page name, previous and next page, shape controls, search, zoom, **Share** | Menu, page name, undo, redo, **Share** |
-| Tools | Left rail, 52px, with undo and redo at the bottom | Bottom row, with the other tools under **More tools** |
-| Shape controls | Middle of the top strip | Row above the tools, with a 1px line between them |
-| Sheet | Fills the rest, with 8px of desk on the right and bottom | Full width, no radius |
+| Top strip, 60px | Menu, page name, previous and next page, shape controls, search, zoom, **Share** | Menu, page name, undo, redo, **Share** |
+| Tools | Left group, icons only, with undo and redo in their own group below | Bottom row, with the other tools behind the last button |
+| Shape controls | Middle of the top strip | Row above the tools |
+| Sheet | Fills the rest | Full width, no radius |
 | Overview | Cards sit where you put them | Two columns, in the same order |
 
-Shape controls appear only while something is selected. Each button opens a small menu. There is no side panel. The page name has a chevron, because it is the button that opens the overview.
-
-Only menus and the search window may cover the sheet.
+Shape controls appear only while something is selected. There is no side panel. The page name opens the overview.
 
 ## Type
 
-- The interface uses Hanken Grotesk at four sizes: 10px for tool keys, 13px for controls, 14px for names, and 16px for the search field. Weights are 500 and 600.
-- Drawings use Excalifont by default. The interface never does.
+- The interface uses Haffer XH, Regular and Medium only. Most text is 14px, and the search field is 17px.
+- Drawings use Excalifont by default, so `.excalidraw` files look the same here and in Excalidraw.
+- Haffer is a paid font and this repository is public. Do not commit the font file. The mock-ups load the copy installed on your computer.
+
+## Icons
+
+- Use the duotone style of RuneIcons (`runeicons`, Apache-2.0). Copy the SVG into the source, so the package is not loaded at startup.
+- One icon has one meaning. Never use the same icon for two actions.
+- Never use a sparkles icon.
+- RuneIcons has no pointer, rectangle, diamond, circle, line, text, eraser, stroke width or hand-drawn icon. Those are drawn to match: a 24px grid, 2px lines, one dark tone and one soft tone. Its solid search icon reads as a dot at 20px, so search is redrawn too.
+- Sidebar buttons show the icon only. The tooltip gives the name and shortcut.
 
 ## Colour
 
+- The main button and the active tool are near black, or near white in dark mode.
+- Orange-red marks selection, focus and the text cursor. Nothing else uses it. There is no blue in the interface.
 - Text is at least 4.5:1 against its background, including coloured text on its matching fill.
 - Dark mode has its own values. It is not an inverted light mode.
-- `#0a84ff` marks selection and focus. Buttons use a darker blue gradient, because white text on `#0a84ff` is only 3.7:1.
 
 ### Drawing colours
 
@@ -41,18 +55,8 @@ There are seven: ink, gray, blue, green, amber, red and violet. Each has a strok
 
 A file always stores the light value. Dark mode changes the colour only on screen. For any other colour, such as one from an Excalidraw file, dark mode flips the lightness and keeps the hue.
 
-## Icons and corners
-
-- Icons are 20px, drawn with a 1.5px line, and written as inline SVG. No icon package.
-- An icon button is 36px, or 44px on a phone. It has a tooltip that shows its name and shortcut. On desktop, each tool also shows its key in the corner.
-- The sheet and menus have a 12px radius. Buttons have 8px. Rows inside a menu follow the outer radius minus the padding.
-
 ## Motion
 
 - Opening or leaving the overview moves the sheet to or from its card in 200ms.
 - Menus and keyboard actions appear at once.
 - With reduced motion on, nothing moves.
-
-## Never
-
-Shadows, floating toolbars, a box inside a box, cream paper, serif titles, sparkles icons, or decoration on the empty canvas.

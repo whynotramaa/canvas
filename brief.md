@@ -70,9 +70,10 @@ Any other dependency needs a reason written in the commit that adds it.
 
 `DESIGN.md` holds the full design.
 
-- The canvas is a sheet on a gray desk. Tools sit on a left rail. The menu, page name, zoom and share button sit on a top strip.
+- The canvas is a white sheet on a pale desk. Tools sit in a group on the left, icons only. The menu, page name, zoom and share button sit on a top strip.
 - Shape controls appear in the top strip only when something is selected.
-- Flat colours, 1px gray borders and no shadows. Primary and active buttons use the blue gradient, with `#0a84ff` as the accent.
+- Black, white and warm gray, with thin solid and dotted borders and no shadows. Orange-red marks the selection. No blue in the interface.
+- Haffer for the interface and RuneIcons duotone for icons. One icon has one meaning.
 - No sparkles icon and no decoration.
 - The layout works on a phone and in dark mode from the first screen.
 
