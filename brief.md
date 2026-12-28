@@ -16,7 +16,7 @@ People who sketch system diagrams and flowcharts, know Excalidraw's shortcuts, a
 4. Routes arrows around boxes and keeps them attached when boxes move.
 5. Tidies a messy layout with one click.
 6. Turns pasted Mermaid flowcharts into shapes you can edit.
-7. Keeps boards in folders, with search, pages and version history.
+7. Keeps many pages, with tags, search and version history.
 8. Shares a board by private link, with live cursors and comments. Guests need no account.
 
 ## What it leaves out
@@ -24,6 +24,7 @@ People who sketch system diagrams and flowcharts, know Excalidraw's shortcuts, a
 - AI text to diagram
 - Accounts, teams and cloud sync
 - Opening the app without a connection, for now
+- Folders
 - Icon library, component library, templates and slides
 - Tables, maths, code blocks and web embeds
 - PDF, draw.io and SVG import
@@ -89,7 +90,7 @@ Each stage ends with something usable.
 1. **Fast canvas.** Shapes, select, move, resize, pan, zoom, undo and local saving. Meet the frame targets before stage 2.
 2. **Files.** Open, save, drop and paste `.excalidraw`. Export PNG and SVG.
 3. **Diagrams.** Attached arrows, routing, Tidy and Mermaid paste.
-4. **Workspace.** Folders, search, pages and version history.
+4. **Pages.** Overview, tags, search and version history.
 5. **Sharing.** Private links, live cursors and comments.
 
 ## Checks

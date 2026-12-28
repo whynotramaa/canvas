@@ -6,14 +6,14 @@ Offline loading is out for now. Boards still save to the browser, but opening th
 
 ## The page view
 
-The brief asks for folders, pages, search and version history. It does not say how you see them.
+The brief asks for pages, tags, search and version history. It does not say how you see them.
 
 ### Options
 
 | Option | Good | Bad |
 |---|---|---|
-| Sidebar tree | Familiar, shows structure | Takes canvas width. Shows names, and drawings are easier to recognise by sight. The first version did this and grew five tabs, checkboxes and an action bar. |
-| Command menu only | Fast, takes no space | You must remember a name. It cannot show how pages are grouped, and it is weak on a phone. |
+| Sidebar tree | Familiar, shows structure | Takes canvas width. Shows names, but drawings are easier to recognise by sight. The first version did this and grew five tabs, checkboxes and an action bar. |
+| Command menu only | Fast, takes no space | You must remember a name. It cannot show your pages side by side, and it is weak on a phone. |
 | Overview canvas | Shows every drawing. Needs almost no new UI. | Finding one page among hundreds is slow without search. |
 
 ### Choice: an overview canvas, with the command menu for search
@@ -21,34 +21,33 @@ The brief asks for folders, pages, search and version history. It does not say h
 Press `` ` `` or select the page name at the bottom. The current page shrinks into a card, and you see all your pages on one canvas.
 
 ```
-┌ Payments ──────────────────┐   ┌ Infra ──────────┐
-│ ┌────────┐ ┌────────┐      │   │ ┌────────┐      │
-│ │ ▭→▭→▭  │ │  ◇     │      │   │ │ ▭  ▭   │      │
-│ └────────┘ └────────┘      │   │ └────────┘      │
-│ Checkout   Refunds         │   │ Network         │
-└────────────────────────────┘   └─────────────────┘
-      ┌────────┐
-      │  ○ ▭   │
-      └────────┘
-      Scratch
+┌────────┐   ┌────────┐   ┌────────┐
+│ ▭→▭→▭  │   │  ◇     │   │ ▭  ▭   │
+└────────┘   └────────┘   └────────┘
+Checkout     Refunds      Network
+#payments    #payments    #infra
+             #draft
 ```
 
-The overview is an ordinary Excalidraw scene. A page is an image element that shows its thumbnail. A folder is a frame. The tools you already use on shapes therefore work on pages:
+The overview is an ordinary Excalidraw scene. A page is an image element that shows its thumbnail. The tools you already use on shapes therefore work on pages:
 
 | Action | In the overview |
 |---|---|
 | Open a page | Double-click it, or select it and press `Enter` |
 | Move between pages | Arrow keys |
-| Put a page in a folder | Drag it into the frame |
-| Make a folder | Draw a frame with `F` |
-| Rename a page or folder | Double-click its name, or press `F2` |
+| Tag the selected pages | Press `#` and type a tag. Existing tags are suggested. |
+| Remove a tag | Press `#` and select the tag again |
+| Show one tag | Select the tag under any card. Select it again to clear it. |
+| Rename a page | Double-click its name, or press `F2` |
 | Delete or restore a page | `Delete`, then `Ctrl+Z` |
 | Clean up the arrangement | Tidy |
 | Go back | `Escape` |
 
-You choose where pages sit, and they stay there. A new page goes in the next free space in the current folder.
+You choose where pages sit, and they stay there. A new page goes in the next free space beside the current page.
 
-The command menu, `Ctrl+/`, is the only search box. It finds page names, text inside pages, and commands. Results show the thumbnail and folder. Choosing a text match opens the page at that text.
+A tag is a plain word. A page can have several, and a tag disappears when no page uses it. Tags have no colours, nesting or settings screen. Showing one tag fades the other cards and leaves every card in its place.
+
+The command menu, `Ctrl+/`, is the only search box. It finds page names, tags, text inside pages, and commands. Typing `#payments` lists the pages with that tag. Results show the thumbnail and tags. Choosing a text match opens the page at that text.
 
 Version history uses the same view. **Version history** in the command menu lays out one page's saved versions as a row of cards, newest first. Opening a card previews it. Restoring it saves the current state as a version first.
 
@@ -56,14 +55,14 @@ On a phone, the page name opens the overview, one tap opens a page, and a long p
 
 ### Limits we accept
 
-- Folders are one level deep, because Excalidraw frames do not nest.
-- There are no tags, stars or trash tab. Deleted pages stay recoverable for 30 days through the command menu.
+- There are no folders. Group pages by tag, or by where you place them.
+- There are no stars and no trash tab. Deleted pages stay recoverable for 30 days through the command menu.
 - Zooming out never opens the overview. People zoom out to see large boards, and it would open by accident.
 
 ## Decisions
 
-1. **A page is a board.** The brief has folders that hold boards that hold pages. This plan has folders that hold pages. One page is one `.excalidraw` file, one share link and one history. The page controls at the bottom step through the current folder.
-2. **Each fact has one owner.** The overview scene owns a page's position and folder. The page record owns its name and elements.
+1. **A page is a board.** There is one flat list of pages. One page is one `.excalidraw` file, one share link and one history. The page controls at the bottom step through all pages, or through one tag while it is shown.
+2. **Each fact has one owner.** The overview scene owns a page's position. The page record owns its name, tags and elements.
 3. **Saving merges by element version.** Two tabs can hold the same page. A save reads the stored page, keeps the newest version of each element, and writes the result in one transaction. Sharing uses the same merge function.
 4. **Excalidraw's shortcuts win.** `Ctrl+K` stays as "add link", so the command menu uses `Ctrl+/`. Check the overview and page keys against Excalidraw's current list before binding them.
 
@@ -71,8 +70,8 @@ On a phone, the page name opens the overview, one tap opens a page, and a long p
 
 | IndexedDB store | Holds |
 |---|---|
-| `pages` | Id, name, elements, background, last edit time |
-| `overview` | One scene with the page cards and folder frames |
+| `pages` | Id, name, tags, elements, background, last edit time |
+| `overview` | One scene with the page cards |
 | `files` | Image data, by Excalidraw file id |
 | `thumbnails` | One small image per page, redrawn when you leave the page |
 | `versions` | Older copies of a page, added in stage 4 |
@@ -111,7 +110,7 @@ Moving the cached bitmap is cheap. Redrawing it when a pan passes the 256px marg
 |---|---|---|
 | 2. Files | Open, save, drop and paste `.excalidraw`. Frames. PNG and SVG export. | A real file survives open and save with no lost fields, including fields Canvas does not use. |
 | 3. Diagrams | Attached arrows, routing, Tidy, Mermaid paste | Two joined boxes keep their arrow through move and undo. |
-| 4. Pages | Overview, command menu, page controls, version history | You can make, group, find, delete and restore pages by keyboard and on a phone. |
+| 4. Pages | Overview, tags, command menu, page controls, version history | You can make, tag, find, delete and restore pages by keyboard and on a phone. |
 | 5. Sharing | Private links, live cursors, comments | An edit reaches a second browser, and the server stores only encrypted data. |
 
-The overview waits for stage 4 because it needs frames from stage 2 and Tidy from stage 3. By then it needs little new code beyond thumbnails and page opening.
+The overview waits for stage 4 because it uses Tidy from stage 3. By then the new code is thumbnails, tags and page opening.
