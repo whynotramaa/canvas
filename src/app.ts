@@ -44,7 +44,7 @@ const phone = () => view.w <= 720;
 const fail = (e: unknown) => say(e instanceof Error ? e.message : 'Something went wrong.', true);
 export const run = (job: () => unknown) => { try { void Promise.resolve(job()).catch(fail); } catch (e) { fail(e); } };
 
-let dirty = new Map<string, El>(), timer: ReturnType<typeof setTimeout> | undefined, saving: Promise<void> = Promise.resolve(), metaDirty = false;
+let dirty = new Map<string, El>(), timer: ReturnType<typeof setTimeout> | undefined, saving: Promise<void> = Promise.resolve(), metaDirty = false, before: El[] = [];
 const versioned = new Map<string, number>();
 function queue(els: El[]) { for (const el of els) dirty.set(el.id, el); metaDirty = true; clearTimeout(timer); timer = setTimeout(save, 300); }
 const save = () => { if (editor.busy) timer = setTimeout(save, 300); else void flush(); };
@@ -70,7 +70,8 @@ export function flush(): Promise<void> {
       timer = setTimeout(() => void flush(), 5000);
     }
   });
-  if (snap) { versioned.set(page.id, Date.now()); idle(() => keepVersion(page, page.id === now ? scene.list() : els)); }
+  if (snap && before.length) { const kept = before; versioned.set(page.id, Date.now()); idle(() => keepVersion(page, kept)); }
+  if (batch.size) before = scene.list();
   return saving;
 }
 const idle = (f: () => unknown) => ('requestIdleCallback' in window ? requestIdleCallback(() => run(f), { timeout: 4000 }) : setTimeout(() => run(f), 200));
@@ -155,6 +156,7 @@ export async function openPage(id: string, find?: string) {
   if (gone.length) void store.forget(id, gone.map(el => el.id)).catch(() => {});
   now = id;
   scene.load(gone.length ? els.filter(el => !gone.includes(el)) : els);
+  before = scene.list();
   set({ mode: 'page', name: page.name, panel: null, tag: null, shared: 'off', people: 0, thread: null, undo: false, redo: false, empty: !scene.order.length });
   show(scene, view, page.background);
   goTo(view, page.view ?? fitted(scene, view));
@@ -249,6 +251,13 @@ export async function rename(page: Page, name: string) {
   if (!next || next === page.name) return;
   page.name = next; await same(page);
   if (page.id === now) { document.title = next; link?.send({ meta: metaOf(page) }); }
+}
+export async function setPaper(color: string) {
+  const page = current();
+  page.background = color; page.edited = Date.now();
+  show(scene, view, color); renderer.redraw();
+  await same(page);
+  link?.send({ meta: metaOf(page) });
 }
 const tidyTag = (t: string) => t.trim().replace(/^#+/, '').replace(/\s+/g, '-').toLowerCase().slice(0, 40);
 export async function toggleTag(list: Page[], raw: string) {
@@ -430,6 +439,7 @@ async function connect(page: Page) {
       if (now !== page.id) return;
       if (m.files) { for (const f of m.files) if (f.dataURL?.startsWith('data:image/')) files.set(f.id, f); void store.saveFiles(m.files).catch(() => {}); images.size && m.files.forEach(f => images.delete(f.id)); fetchImages(scene.list()); }
       if (m.els) { const got = scene.receive(m.els); fetchImages(got); }
+      if (m.meta && m.meta.background !== page.background && m.meta.at >= page.created && /^#[0-9a-f]{6}$/i.test(m.meta.background)) { page.background = m.meta.background; if (get().mode === 'page') { show(scene, view, page.background); renderer.redraw(); } void same(page); }
       if (m.meta && (m.meta.name !== page.name) && m.meta.at >= page.created) { page.name = String(m.meta.name).slice(0, 200); void same(page); document.title = page.name; }
     },
     peer: (id, p) => { if (p) peers.set(id, p); else peers.delete(id); renderer.touch(); },
@@ -479,7 +489,7 @@ function below(p: Pt, twice: boolean) {
   const el = active.list().find(o => p[0] >= o.x && p[0] <= o.x + o.width && p[1] > o.y + o.height + 4 && p[1] < o.y + o.height + 54), page = el && pages.get(el.customData?.page);
   if (!el || !page) return false;
   if (p[1] > el.y + el.height + 32) {
-    ruler.font = `400 14px ${UI}`;
+    ruler.font = `400 13px ${UI}`;
     let x = el.x;
     for (const tag of page.tags) { const w = ruler.measureText(clip('#' + tag, el.x + el.width - x, s => ruler.measureText(s).width)).width; if (p[0] >= x - 4 && p[0] < x + w + 4) { if (!twice) showTag(tag); return true; } x += w + 8; }
   }
@@ -580,7 +590,7 @@ export function mount(host: HTMLElement) {
   window.addEventListener('hashchange', () => run(() => join(location.hash)));
   store.listen(({ page, els, meta }) => {
     if (page === 'overview') { if (els) wall.receive(els); return; }
-    if (meta) { pages.set(page, page === now ? Object.assign(pages.get(page) ?? meta, { name: meta.name, tags: meta.tags, room: meta.room, deleted: meta.deleted }) : meta); if (page === now && get().mode === 'page') set({ name: meta.name }); }
+    if (meta) { pages.set(page, page === now ? Object.assign(pages.get(page) ?? meta, { name: meta.name, tags: meta.tags, room: meta.room, deleted: meta.deleted }) : meta); if (page === now && get().mode === 'page') { const p = pages.get(page)!; if (p.background !== meta.background) { p.background = meta.background; show(scene, view, p.background); renderer.redraw(); } set({ name: meta.name }); } }
     if (els && page === now) { const got = scene.receive(els); for (const el of got) dirty.delete(el.id); fetchImages(got); }
   });
 }

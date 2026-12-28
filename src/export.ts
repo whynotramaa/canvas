@@ -25,13 +25,14 @@ export async function svg(els: El[], env: Env, files: Map<string, FileData>) {
       const font = fontOf(el), size = el.fontSize ?? 20, lh = el.lineHeight ?? LINE, align = el.textAlign ?? 'left', base = baseline(font, size, lh);
       fonts.add(font);
       if (host?.points) body.push(`<rect x="-4" width="${n(el.width + 8)}" height="${n(el.height)}" fill="${env.background}"/>`);
+      if (!host && el.customData?.back) body.push(`<rect x="-4" y="-2" width="${n(el.width + 8)}" height="${n(el.height + 4)}" rx="6" fill="${safe(css(el.customData.back))}"/>`);
       (el.text ?? '').split('\n').forEach((t, i) => { const x = align === 'left' ? 0 : (el.width - widthIn(t, font, size)) * (align === 'center' ? .5 : 1); body.push(`<text xml:space="preserve" x="${n(x)}" y="${n(i * size * lh + base)}" style="font:${safe(fontCss(font, size))}" fill="${css(el.strokeColor)}">${safe(t)}</text>`); });
     } else if (el.type === 'image') {
       const f = files.get(el.fileId ?? ''), c2 = el.crop, [sx, sy] = el.scale ?? [1, 1];
       const flip = sx < 0 || sy < 0 ? ` transform="translate(${sx < 0 ? n(el.width) : 0} ${sy < 0 ? n(el.height) : 0}) scale(${sx} ${sy})"` : '';
       if (f && c2) body.push(`<svg width="${n(el.width)}" height="${n(el.height)}" viewBox="${c2.x} ${c2.y} ${c2.width} ${c2.height}" preserveAspectRatio="none"><image href="${safe(f.dataURL)}" width="${c2.naturalWidth}" height="${c2.naturalHeight}" preserveAspectRatio="none"/></svg>`);
       else if (f) body.push(`<image href="${safe(f.dataURL)}" width="${n(el.width)}" height="${n(el.height)}" preserveAspectRatio="none"${flip}/>`);
-    } else if (el.type === 'frame') body.push(`<rect width="${n(el.width)}" height="${n(el.height)}" rx="8" fill="none" stroke="${line()}"/><text y="-7" font-family="system-ui" font-size="13" fill="${muted()}">${safe(el.name || 'Frame')}</text>`);
+    } else if (el.type === 'frame') body.push(`<rect width="${n(el.width)}" height="${n(el.height)}" rx="8" fill="${el.backgroundColor === 'transparent' ? 'none' : safe(css(el.backgroundColor))}" stroke="${line()}"/><text y="-7" font-family="system-ui" font-size="13" fill="${muted()}">${safe(el.name || 'Frame')}</text>`);
     else for (const l of ink(el, true, () => new PathText())) {
       const color = css(l.back ? el.backgroundColor : el.strokeColor), alpha = l.alpha < 1 ? ` opacity="${l.alpha}"` : '';
       body.push(l.width ? `<path d="${l.path.d}" fill="none" stroke="${color}" stroke-width="${l.width}" stroke-linecap="round" stroke-linejoin="round"${l.dash ? ` stroke-dasharray="${l.dash.join(' ')}"` : ''}${alpha}/>` : `<path d="${l.path.d}" fill="${color}"${alpha}/>`);

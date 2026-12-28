@@ -63,7 +63,7 @@ export function read(source: string) {
 export function build(source: string, font: string): El[] {
   const { nodes, edges, groups, direction } = read(source);
   if (!nodes.length) throw new Error('This Mermaid text has no shapes.');
-  const size = 20, base = { strokeColor: stroke('ink'), strokeWidth: 2 }, label = { fontSize: size, fontFamily: fontNumber(font), customData: { font }, lineHeight: LINE, textAlign: 'center', verticalAlign: 'middle', autoResize: true };
+  const size = 16, base = { strokeColor: stroke('ink'), strokeWidth: 2 }, label = { fontSize: size, fontFamily: fontNumber(font), customData: { font }, lineHeight: LINE, textAlign: 'center', verticalAlign: 'middle', autoResize: true };
   const shapes = new Map<string, El>(), out: El[] = [], texts: El[] = [];
   for (const n of nodes) {
     const f = flow(n.label, font, size, 240), h = f.lines * size * LINE, probe = { type: n.type } as El, k = n.type === 'diamond' ? 2 : n.type === 'ellipse' ? Math.SQRT2 : 1;
@@ -73,7 +73,7 @@ export function build(source: string, font: string): El[] {
     el.boundElements = [{ id: text.id, type: 'text' }];
     shapes.set(n.id, el); texts.push(text);
   }
-  const at = layout(nodes.map(n => ({ id: n.id, w: shapes.get(n.id)!.width, h: shapes.get(n.id)!.height })), edges.filter(e => e.from !== e.to).map(e => [e.from, e.to, e.label ? flow(e.label, font, 18).width + 20 : 0]), direction);
+  const at = layout(nodes.map(n => ({ id: n.id, w: shapes.get(n.id)!.width, h: shapes.get(n.id)!.height })), edges.filter(e => e.from !== e.to).map(e => [e.from, e.to, e.label ? flow(e.label, font, 14).width + 20 : 0]), direction);
   for (const [id, [x, y]] of at) Object.assign(shapes.get(id)!, { x, y });
   for (const g of groups) {
     const b = union([...g.ids].map(id => bounds(shapes.get(id)!))), frame = create('frame', { ...base, x: b[0] - 28, y: b[1] - 28, width: b[2] - b[0] + 56, height: b[3] - b[1] + 56, name: g.title });
@@ -85,11 +85,11 @@ export function build(source: string, font: string): El[] {
   const arrows: El[] = [], bind = (el: El, fixedPoint: [number, number]) => ({ elementId: el.id, focus: 0, gap: 8, fixedPoint, mode: 'orbit' });
   for (const e of edges) {
     if (e.from === e.to) continue;
-    const a = shapes.get(e.from)!, b = shapes.get(e.to)!, ahead = { LR: b.x > a.x + a.width, RL: b.x + b.width < a.x, TB: b.y > a.y + a.height, BT: b.y + b.height < a.y }[direction], out = { LR: [1, .5], RL: [0, .5], TB: [.5, 1], BT: [.5, 0] }[direction] as [number, number];
-    const raw = create('arrow', { ...base, strokeWidth: e.bold ? 4 : 2, strokeStyle: e.dashed ? 'dashed' : 'solid', roughness: e.dashed ? 0 : 1, x: a.x + a.width / 2, y: a.y + a.height / 2, points: [[0, 0], [b.x + b.width / 2 - a.x - a.width / 2, b.y + b.height / 2 - a.y - a.height / 2]], startBinding: bind(a, ahead ? out : [.5, .5]), endBinding: bind(b, ahead ? [1 - out[0], 1 - out[1]] : [.5, .5]), startArrowhead: e.start ? 'arrow' : null, endArrowhead: e.end ? 'arrow' : null, elbowed: true });
+    const a = shapes.get(e.from)!, b = shapes.get(e.to)!, ahead = { LR: b.x > a.x + a.width, RL: b.x + b.width < a.x, TB: b.y > a.y + a.height, BT: b.y + b.height < a.y }[direction], out = { LR: [1, .5], RL: [0, .5], TB: [.5, 1], BT: [.5, 0] }[direction] as [number, number], side: [number, number] = out[0] === .5 ? [1, .5] : [.5, 0];
+    const raw = create('arrow', { ...base, strokeWidth: e.bold ? 4 : 2, strokeStyle: e.dashed ? 'dashed' : 'solid', roughness: e.dashed ? 0 : 1, x: a.x + a.width / 2, y: a.y + a.height / 2, points: [[0, 0], [b.x + b.width / 2 - a.x - a.width / 2, b.y + b.height / 2 - a.y - a.height / 2]], startBinding: bind(a, ahead ? out : side), endBinding: bind(b, ahead ? [1 - out[0], 1 - out[1]] : side), startArrowhead: e.start ? 'arrow' : null, endArrowhead: e.end ? 'arrow' : null, elbowed: true });
     const arrow = { ...raw, ...reroute(nowhere, raw, look) } as El;
     for (const el of [a, b]) el.boundElements!.push({ id: arrow.id, type: 'arrow' });
-    if (e.label) { const t = create('text', { ...base, ...label, fontSize: 18, strokeColor: stroke('gray'), text: e.label, originalText: e.label, containerId: arrow.id }); arrow.boundElements = [{ id: t.id, type: 'text' }]; texts.push(t); byId.set(t.id, t); }
+    if (e.label) { const t = create('text', { ...base, ...label, fontSize: 14, strokeColor: stroke('gray'), text: e.label, originalText: e.label, containerId: arrow.id }); arrow.boundElements = [{ id: t.id, type: 'text' }]; texts.push(t); byId.set(t.id, t); }
     arrows.push(arrow); byId.set(arrow.id, arrow);
   }
   const hosts = new Map([...byId]);

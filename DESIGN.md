@@ -33,7 +33,7 @@ In the overview, cards sit where you put them. A phone shows them in two columns
 
 ## Type
 
-- The interface uses Haffer XH, mostly Medium at 14px. Second-level text is Regular in gray.
+- The interface uses Haffer XH, mostly Medium at 13px. Second-level text is Regular in gray.
 - Drawings use Gaegu Bold by default.
 - Haffer is a paid font and this repository is public. Do not commit the font file.
 
@@ -52,10 +52,9 @@ Haffer, Matter, Apple Garamond and Behind The Nineties load from the computer, n
 
 ## Icons
 
-- An icon is a rounded 1.6px line with a peach second colour inside it. On the active tool, the second colour is orange-red.
-- Icons that have nothing to fill, such as undo, menu, chevrons, plus and minus, are a line only. They come from Lucide (`lucide-static`, ISC). The rest are drawn for Canvas. Copy the SVG into the source, so no icon package loads.
-- Icons are drawn on a 24px grid with round corners and ends, and shown at 22px.
-- The second colour is never gray, because gray makes an icon look disabled.
+- An icon is a rounded 1.6px line in one colour, with circular curves and no fill. Never add a second colour, on the active tool either.
+- Undo, menu, chevrons, plus and minus come from Lucide (`lucide-static`, ISC). The rest are drawn for Canvas. Copy the SVG into the source, so no icon package loads.
+- Icons are drawn on a 24px grid with round corners and ends, and shown at 20px.
 - One icon has one meaning. Never use a sparkles icon.
 - Toolbar buttons show the icon with its key below it. The tooltip gives the name.
 
@@ -81,26 +80,30 @@ A file may use a line style that is not in this table, such as a dotted line. Ca
 ## Colour
 
 - The main button and the active tool are near black, or near white in dark mode.
-- Orange-red marks selection, focus, the text cursor and the active icon. Peach, its pale version, is the second colour in icons. There is no other colour in the interface.
+- A selection is a fine dotted outline, 4px outside the shape, with a 4px dot on each corner. It has no solid frame and no ring handles. New text starts at 16px.
+- Every card in the top and bottom bars is 48px tall, and its content is centred.
+- Orange-red marks selection, focus and the text cursor. It never appears in an icon. There is no other colour in the interface.
 - Text is at least 4.5:1 against its background, including coloured text on its matching fill.
 - Dark mode has its own values. It is not an inverted light mode.
 
 ### Drawing colours
 
-There are seven: ink, gray, blue, green, amber, red and violet. Each has a stroke and a matching pale fill. The highlighter is yellow unless you choose another colour.
+There are seven: ink, gray, blue, green, amber, red and violet. Each has a stroke and a matching pale fill. The background is chosen apart from the line: no fill, one of six pale colours, or any colour of your own. Shapes, text, frames and the page can have one. The highlighter is yellow unless you choose another colour.
 
 A file always stores the light value. Dark mode changes the colour only on screen. For any other colour, such as one from an Excalidraw file, dark mode flips the lightness and keeps the hue.
 
 ## Keyboard
 
-Every action has a shortcut of one or two keys. The groups follow one rule:
+Every drawing and editing action has a shortcut of one or two keys. File actions are in the menu. The groups follow one rule:
 
 - A number picks a tool.
 - `Shift` and a number pick a colour, in the order the colours appear.
 - `Alt` and a letter change a style, or act on a page.
 - `Ctrl` and a letter edit, as in other apps. On a Mac, use `Cmd`.
 
-Each button shows its key in small muted text under the icon. Hold `Alt` to darken those labels. Phones and tablets hide them. Press `?` for the full list. In a menu, use the arrow keys and `Enter`.
+No button, menu or search row shows its shortcut. The key is in the tooltip, and `?` opens the full list. In a menu, use the arrow keys and `Enter`.
+
+Nothing needs a mouse except freehand drawing, erasing, joining two shapes that already exist and choosing several shapes one by one. Pick a tool and press `Enter` to place a shape in the middle of the view. `Tab` moves through the shapes, then on to the buttons. `Esc` returns to the drawing. `Ctrl` + `Shift` and an arrow key resize a shape.
 
 Do not use these keys, because browsers need them:
 
@@ -140,6 +143,7 @@ Repeat `Alt` + `W`, `A`, `R` or `X` to move to the next font in that group. Whil
 | Red | `Shift` + `6` |
 | Violet | `Shift` + `7` |
 | Fill on or off | `Alt` + `I` |
+| Background colour | `B` |
 
 ### Lines
 
@@ -181,6 +185,10 @@ Repeat `Alt` + `W`, `A`, `R` or `X` to move to the next font in that group. Whil
 | Next shape | `Tab` |
 | Add a joined shape | `Ctrl` + `Arrow` |
 | Tidy | `Alt` + `Z` |
+| Put in a frame | `Alt` + `G` |
+| Bring to front | `Alt` + `]` |
+| Send to back | `Alt` + `[` |
+| More | `Alt` + `Y` |
 
 ### Pages and view
 

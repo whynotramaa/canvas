@@ -6,21 +6,24 @@ export interface Command { name: string; keys: string; section?: Section; run(e?
 type Section = 'Tools' | 'Colours' | 'Lines' | 'Text' | 'Edit' | 'Pages and view';
 export const SECTIONS: Section[] = ['Tools', 'Colours', 'Lines', 'Text', 'Edit', 'Pages and view'];
 const ed = app.ed, page = () => get().mode === 'page', some = () => page() && !!get().picked, wall = () => get().mode === 'overview';
-export const toggle = (panel: Panel) => set({ panel: get().panel === panel ? null : panel, thread: null });
+export const toggle = (panel: Panel) => set({ panel: get().panel === panel ? null : panel, thread: null, quiet: false });
+const peek = (panel: Panel) => { if (get().picked) set({ panel, quiet: true }); };
 const tool = (name: string, keys: string, t: Tool): Command => ({ name, keys, section: 'Tools', run: () => ed().pick(t), when: page });
 const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
-const font = (name: string, keys: string, group: 'Handwritten' | 'Sans' | 'Serif' | 'Mono'): Command => ({ name, keys, section: 'Text', when: page, find: name + ' font', run: async () => ed().cycleFont(group, await fontsHere()) });
+const font = (name: string, keys: string, group: 'Handwritten' | 'Sans' | 'Serif' | 'Mono'): Command => ({ name, keys, section: 'Text', when: page, find: name + ' font', run: async () => { ed().cycleFont(group, await fontsHere()); if (get().picked?.words) peek('font'); } });
 export const COMMANDS: Command[] = [
   tool('Select', '1', 'select'), tool('Rectangle', '2', 'rectangle'), tool('Diamond', '3', 'diamond'), tool('Ellipse', '4', 'ellipse'), tool('Arrow', '5', 'arrow'), tool('Line', '6', 'line'),
   tool('Pencil', '7', 'pencil'), tool('Text', '8', 'text'), tool('Image', '9', 'image'), tool('Eraser', '0', 'eraser'), tool('Hand', 'H', 'hand'),
   ...COLORS.map((c: Color, i): Command => ({ name: cap(c), keys: `Shift ${i + 1}`, section: 'Colours', when: page, run: () => ed().setColor(c) })),
-  { name: 'Fill on or off', keys: 'Alt I', section: 'Colours', when: page, run: () => ed().toggleFill() },
+  { name: 'Fill on or off', keys: 'Alt I', section: 'Colours', when: page, run: () => { ed().toggleFill(); if (get().picked?.fillable) peek('style'); } },
+  { name: 'Background', keys: 'B', section: 'Colours', find: 'Background fill colour', when: () => page() && !!get().picked?.fillable, run: () => toggle('style') },
+  { name: 'Page background', keys: '', find: 'Page background colour', when: page, run: () => set({ panel: 'paper' }) },
   { name: 'Pencil', keys: 'Alt P', section: 'Lines', find: 'Pencil line', when: page, run: () => ed().setStyle('pencil') },
   { name: 'Pen', keys: 'Alt O', section: 'Lines', find: 'Pen line', when: page, run: () => ed().setStyle('pen') },
   { name: 'Highlighter', keys: 'Alt M', section: 'Lines', when: page, run: () => ed().setStyle('marker') },
   { name: 'Dashed', keys: 'Alt -', section: 'Lines', find: 'Dashed line', when: page, run: () => ed().setStyle('dashed') },
-  { name: 'Next path', keys: 'Alt L', section: 'Lines', when: page, run: () => ed().cyclePath() },
-  { name: 'Next arrow end', keys: 'Alt .', section: 'Lines', when: page, run: () => ed().cycleEnds() },
+  { name: 'Next path', keys: 'Alt L', section: 'Lines', when: page, run: () => { ed().cyclePath(); if (get().picked?.arrows) peek('style'); } },
+  { name: 'Next arrow end', keys: 'Alt .', section: 'Lines', when: page, run: () => { ed().cycleEnds(); if (get().picked?.arrows) peek('style'); } },
   { name: 'Thinner', keys: '[', section: 'Lines', when: page, run: () => ed().step(-1) },
   { name: 'Thicker', keys: ']', section: 'Lines', when: page, run: () => ed().step(1) },
   { name: 'Edit text', keys: 'Enter', section: 'Text', when: some, run: () => { const el = ed().scene.picked()[0]; if (el) ed().write(el); } },
@@ -32,9 +35,11 @@ export const COMMANDS: Command[] = [
   { name: 'Group or ungroup', keys: 'Ctrl G', section: 'Edit', when: some, run: () => ed().group() },
   { name: 'Select all', keys: 'Ctrl A', section: 'Edit', run: () => { if (page()) ed().all(); else if (wall()) ed().scene.select(ed().scene.order); } },
   { name: 'Delete', keys: 'Delete', section: 'Edit', when: () => some() || wall(), run: () => app.erase() },
-  { name: 'Next shape', keys: 'Tab', section: 'Edit', when: page, run: e => ed().cycle(e?.shiftKey ? -1 : 1) },
+  { name: 'Next shape', keys: 'Tab', section: 'Edit', when: page, run: () => ed().cycle(1) },
   { name: 'Add a joined shape', keys: 'Ctrl Arrow', section: 'Edit', when: some, run: () => ed().sprout(1, 0) },
+  { name: 'Resize', keys: 'Ctrl Shift Arrow', section: 'Edit', hide: true, run() {} },
   { name: 'Tidy', keys: 'Alt Z', section: 'Edit', when: () => page() || wall(), run: () => app.arrange() },
+  { name: 'More', keys: 'Alt Y', section: 'Edit', when: some, run: () => toggle('more') },
   { name: 'All pages', keys: '`', section: 'Pages and view', run: () => app.overview() },
   { name: 'New page', keys: 'Alt N', section: 'Pages and view', run: () => app.newPage() },
   { name: 'Previous page', keys: 'Alt J', section: 'Pages and view', when: page, run: () => app.step(-1) },
@@ -53,8 +58,8 @@ export const COMMANDS: Command[] = [
   { name: 'Save file', keys: '', find: 'Save file download excalidraw', when: page, run: () => app.saveFile() },
   { name: 'Export PNG', keys: '', when: page, run: () => app.output('png') }, { name: 'Export SVG', keys: '', when: page, run: () => app.output('svg') },
   { name: 'Version history', keys: '', when: page, run: () => app.versions() },
-  { name: 'Put in a frame', keys: '', when: some, run: () => app.toFrame() },
-  { name: 'Bring to front', keys: '', when: some, run: () => app.order(true) }, { name: 'Send to back', keys: '', when: some, run: () => app.order(false) },
+  { name: 'Put in a frame', keys: 'Alt G', section: 'Edit', when: some, run: () => app.toFrame() },
+  { name: 'Bring to front', keys: 'Alt ]', section: 'Edit', when: some, run: () => app.order(true) }, { name: 'Send to back', keys: 'Alt [', section: 'Edit', when: some, run: () => app.order(false) },
   { name: 'Delete this page', keys: '', when: page, run: () => app.removePage() },
 ];
 export const byName = (name: string) => COMMANDS.find(c => c.name === name)!;
@@ -63,20 +68,17 @@ export const label = (keys: string) => mac ? keys.replace('Ctrl', '⌘').replace
 const CODES: Record<string, string> = { '-': 'Minus', '.': 'Period', '[': 'BracketLeft', ']': 'BracketRight', '`': 'Backquote', Enter: 'Enter', Tab: 'Tab', Delete: 'Delete', Esc: 'Escape', F2: 'F2' };
 const table = new Map<string, Command>();
 for (const c of COMMANDS) {
-  if (!c.keys || c.hide && c.name !== 'Close or stop' || c.keys === 'Ctrl Arrow') continue;
+  if (!c.keys || c.hide && c.name !== 'Close or stop' || c.keys.endsWith('Arrow')) continue;
   const parts = c.keys.split(' '), key = parts.pop()!;
   if ('+/?#'.includes(key)) continue;
   table.set([...parts, CODES[key] ?? (/\d/.test(key) ? 'Digit' + key : 'Key' + key)].join(' '), c);
 }
 const go = (c: Command, e: KeyboardEvent) => { if (c.when && !c.when()) return false; e.preventDefault(); if (!e.repeat || ['Undo', 'Redo', 'Zoom in', 'Zoom out', 'Next shape', 'Thinner', 'Thicker', 'Duplicate'].includes(c.name)) app.run(() => c.run(e)); return true; };
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-let alt: ReturnType<typeof setTimeout> | undefined;
-const unhint = () => { clearTimeout(alt); alt = undefined; set({ hints: false }); };
 export function listen() {
   window.addEventListener('keydown', e => {
     if (e.isComposing || e.defaultPrevented) return;
-    if (e.key === 'Alt') { e.preventDefault(); alt ??= setTimeout(() => set({ hints: true }), 180); return; }
-    if (get().hints || alt) unhint();
+    if (e.key === 'Alt') { e.preventDefault(); return; }
     const target = e.target as HTMLElement, typing = target.matches?.('input, textarea'), ctrl = e.ctrlKey || e.metaKey, mods = [ctrl && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift'].filter(Boolean).join(' ');
     if (e.getModifierState?.('AltGraph')) { if (typing) return; }
     if (typing && !ctrl && !e.altKey) { if (e.key === 'Escape') { e.preventDefault(); app.run(() => app.back()); } return; }
@@ -93,6 +95,7 @@ export function listen() {
       if (e.altKey) return;
       e.preventDefault();
       if (!page()) { if (get().mode !== 'preview') app.walk(...arrow); }
+      else if (ctrl && e.shiftKey) ed().stretch(...arrow);
       else if (ctrl) ed().sprout(...arrow);
       else if (get().picked) ed().nudge(arrow[0] * (e.shiftKey ? 5 : 1), arrow[1] * (e.shiftKey ? 5 : 1));
       else ed().view.pan(arrow[0] * 60, arrow[1] * 60);
@@ -101,12 +104,13 @@ export function listen() {
     if (e.code === 'Space' && !mods) { e.preventDefault(); ed().hold(true); return; }
     if (e.key === 'Enter' && !mods && get().mode !== 'page') { e.preventDefault(); const el = ed().scene.picked()[0]; if (get().mode === 'preview') app.run(app.restore); else if (el) app.enter(el); return; }
     if (e.key === 'Backspace') { go(byName('Delete'), e); return; }
-    if (e.code === 'Tab' && !ctrl && !e.altKey) { if (e.shiftKey && !get().picked) return; if (page() && ed().scene.order.length) go(byName('Next shape'), e); return; }
+    if (e.code === 'Tab' && !ctrl && !e.altKey) { if (e.shiftKey && !get().picked) return; if (page() && ed().cycle(e.shiftKey ? -1 : 1)) e.preventDefault(); return; }
+    if (e.key === 'Enter' && !mods && page() && ed().insert()) { e.preventDefault(); return; }
     if (ctrl && e.shiftKey && e.code === 'KeyZ') { go(byName('Redo'), e); return; }
-    if (e.key === 'Escape') { e.preventDefault(); app.run(() => app.back()); return; }
+    if (e.key === 'Escape') { e.preventDefault(); if (!inPanel) ed().host.focus({ preventScroll: true }); app.run(() => app.back()); return; }
     const c = table.get((mods ? mods + ' ' : '') + e.code);
     if (c) go(c, e);
   });
-  window.addEventListener('keyup', e => { if (e.key === 'Alt') { e.preventDefault(); unhint(); } if (e.code === 'Space') ed().hold(false); });
-  window.addEventListener('blur', () => { unhint(); ed().hold(false); });
+  window.addEventListener('keyup', e => { if (e.key === 'Alt') e.preventDefault(); if (e.code === 'Space') ed().hold(false); });
+  window.addEventListener('blur', () => ed().hold(false));
 }

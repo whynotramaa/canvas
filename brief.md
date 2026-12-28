@@ -73,7 +73,7 @@ Any other dependency needs a reason written in the commit that adds it.
 - The drawing fills the window. The toolbar sits at the bottom centre, and controls for the selected shape appear above it. There is no sidebar.
 - Every action has a shortcut of one or two keys that leaves browser shortcuts alone.
 - Black and white with very thin flat borders. No shadows or gradients. Orange-red marks the selection. No blue in the interface.
-- Haffer for the interface. Rounded duotone icons with a warm second colour. One icon has one meaning.
+- Haffer for the interface. Rounded, circular line icons in one colour. One icon has one meaning.
 - Lines look like pencil by default. Text has a choice of handwritten, sans, serif and mono fonts.
 - No sparkles icon and no decoration.
 - The layout works on a phone and in dark mode from the first screen.

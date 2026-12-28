@@ -40,7 +40,7 @@ function drawCard(ctx: CanvasRenderingContext2D, el: El, env: Env, k: number) {
   ctx.lineWidth = 1; ctx.strokeStyle = card.mark ? accent() : line(); ctx.stroke();
   if (k * 14 < 4) return;
   const text = (s: string, x: number, y: number, weight: number, color: string) => {
-    ctx.font = `${weight} 14px ${UI}`; ctx.fillStyle = color;
+    ctx.font = `${weight} 13px ${UI}`; ctx.fillStyle = color;
     const out = clip(s, w - x, t => ctx.measureText(t).width);
     ctx.fillText(out, x, y);
     return x + ctx.measureText(out).width;
@@ -73,6 +73,7 @@ export function paint(ctx: CanvasRenderingContext2D, el: El, k: number, ox: numb
     else drawImage(ctx, el, env);
   } else if (el.type === 'frame' || el.type === 'magicframe') {
     ctx.beginPath(); ctx.roundRect(0, 0, w, h, 8);
+    if (el.backgroundColor !== 'transparent') { ctx.fillStyle = css(el.backgroundColor); ctx.fill(); }
     ctx.lineWidth = 1 / Math.min(1, k); ctx.strokeStyle = line(); ctx.stroke();
     const size = Math.min(22, 13 / Math.min(1, k));
     if (size * k > 4) { ctx.font = `500 ${size}px ${UI}`; ctx.fillStyle = muted(); ctx.fillText(clip(el.name || 'Frame', w, t => ctx.measureText(t).width), 0, -size * .55); }
@@ -93,6 +94,7 @@ export function paint(ctx: CanvasRenderingContext2D, el: El, k: number, ox: numb
 function drawText(ctx: CanvasRenderingContext2D, el: El, k: number, env: Env) {
   const size = el.fontSize ?? 20, step = size * (el.lineHeight ?? LINE), host = el.containerId ? env.get(el.containerId) : undefined;
   if (host?.points) { ctx.fillStyle = env.background; ctx.fillRect(-4, 0, el.width + 8, el.height); }
+  if (!host && el.customData?.back) { ctx.fillStyle = css(el.customData.back); ctx.beginPath(); ctx.roundRect(-4, -2, el.width + 8, el.height + 4, 6); ctx.fill(); }
   if (size * k < 3.5) return;
   const font = fontOf(el), lines = (el.text ?? '').split('\n'), align = el.textAlign ?? 'left', base = baseline(font, size, el.lineHeight ?? LINE);
   ctx.font = fontCss(font, size); ctx.fillStyle = css(el.strokeColor); ctx.textBaseline = 'alphabetic';

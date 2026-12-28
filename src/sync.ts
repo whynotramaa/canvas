@@ -38,6 +38,7 @@ export function opener(key: CryptoKey, room: string) {
 const frame = (kind: number, head: number[], blob: Uint8Array) => { const out = new Uint8Array(1 + head.length + blob.length); out[0] = kind; out.set(head, 1); out.set(blob, 1 + head.length); return out; };
 const four = (n: number) => [n >>> 24, n >>> 16 & 255, n >>> 8 & 255, n & 255];
 
+const reach = (url: string, init: RequestInit) => fetch(url, init).catch(() => { throw new Error('Could not reach the sharing server. Check your connection and try again.'); });
 export class Link {
   private ws: WebSocket | null = null;
   private key: Promise<CryptoKey>;
@@ -98,10 +99,10 @@ export class Link {
   close() { this.closed = true; clearTimeout(this.timer); void this.outbox.then(() => this.ws?.close()); }
 }
 export async function openRoom(base: string, room: string, owner: string) {
-  const r = await fetch(`${base}/room/${room}`, { method: 'POST', headers: { authorization: `Bearer ${owner}` } });
+  const r = await reach(`${base}/room/${room}`, { method: 'POST', headers: { authorization: `Bearer ${owner}` } });
   if (!r.ok) throw new Error('The sharing server did not answer.');
 }
 export async function closeRoom(base: string, room: string, owner: string) {
-  const r = await fetch(`${base}/room/${room}`, { method: 'DELETE', headers: { authorization: `Bearer ${owner}` } });
+  const r = await reach(`${base}/room/${room}`, { method: 'DELETE', headers: { authorization: `Bearer ${owner}` } });
   if (!r.ok && r.status !== 404) throw new Error('The sharing server did not answer.');
 }

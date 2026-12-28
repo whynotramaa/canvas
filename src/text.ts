@@ -1,5 +1,5 @@
 import type { El, Pt } from './types';
-import { fontCss, fontOf } from './look';
+import { fontCss, fontOf, pathOf } from './look';
 import { isLinear, midpoint, trace } from './geom';
 
 export const SIZES = [16, 20, 28, 36];
@@ -41,6 +41,11 @@ export function room(box: El): [number, number] {
   return [box.width * k - PAD * 2, box.height * k - PAD * 2];
 }
 export const needed = (box: El, height: number) => (height + PAD * 2) / (box.type === 'ellipse' ? Math.SQRT1_2 : box.type === 'diamond' ? .5 : 1);
+function longest(p: Pt[]): Pt[] {
+  let best = p, most = -1;
+  for (let i = 1; i < p.length; i++) { const l = Math.hypot(p[i]![0] - p[i - 1]![0], p[i]![1] - p[i - 1]![1]); if (l >= most - 1) { most = Math.max(l, most); best = [p[i - 1]!, p[i]!]; } }
+  return best;
+}
 export function settle(el: El, box?: El): Partial<El> {
   const font = fontOf(el), size = el.fontSize ?? 20, line = el.lineHeight ?? LINE, raw = el.originalText ?? el.text ?? '';
   if (!box) {
@@ -49,7 +54,7 @@ export function settle(el: El, box?: El): Partial<El> {
     return { text: f.text, width, height: f.lines * size * line, x: el.x + (el.width - width) * shift };
   }
   if (isLinear(box)) {
-    const f = flow(raw, font, size), height = f.lines * size * line, m = midpoint(trace(box));
+    const f = flow(raw, font, size), height = f.lines * size * line, m = midpoint(pathOf(box) === 'elbow' ? longest(trace(box)) : trace(box));
     return { text: f.text, width: f.width, height, x: box.x + m[0] - f.width / 2, y: box.y + m[1] - height / 2, angle: 0 };
   }
   const [w, h] = room(box), f = flow(raw, font, size, w), height = f.lines * size * line, mid: Pt = [box.x + box.width / 2, box.y + box.height / 2];

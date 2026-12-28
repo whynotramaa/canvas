@@ -26,18 +26,17 @@ export const line = () => (theme.dark ? '#313136' : '#e1e1e4');
 const flipped = new Map<string, string>([[MARKER, '#a8861c'], ['#ffffff', '#161618']]);
 for (const c of COLORS) for (const i of [0, 1] as const) flipped.set(LIGHT[c][i], DARK[c][i]);
 let probe: CanvasRenderingContext2D | null = null;
-function flip(color: string) {
-  probe ??= document.createElement('canvas').getContext('2d')!;
-  probe.fillStyle = '#000';
-  probe.fillStyle = color;
-  const hex = probe.fillStyle as string;
+export const plain = (color: string) => { probe ??= document.createElement('canvas').getContext('2d')!; probe.fillStyle = '#000'; probe.fillStyle = color; return probe.fillStyle as string; };
+function flip(color: string, light = (l: number) => .12 + (1 - l) * .8) {
+  const hex = plain(color);
   if (hex[0] !== '#') return color;
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
   const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
   const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
   const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return `hsl(${Math.round(h * 60)} ${Math.round(s * 100)}% ${Math.round(12 + (1 - l) * 80)}%)`;
+  return `hsl(${Math.round(h * 60)}, ${Math.round(s * 100)}%, ${Math.round(100 * light(l))}%)`;
 }
+export const picked = (color: string) => theme.dark ? plain(flip(color, l => Math.max(0, Math.min(1, 1 - (l - .12) / .8)))) : color;
 export function css(color: string) {
   if (!theme.dark) return color;
   let out = flipped.get(color);

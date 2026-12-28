@@ -4,14 +4,15 @@ import { join } from 'node:path';
 import { deepStrictEqual, ok } from 'node:assert';
 import { browser, site } from './browser';
 
-const out = mkdtempSync(join(tmpdir(), 'canvas-build-')), state = mkdtempSync(join(tmpdir(), 'canvas-worker-')), port = 8799;
+const out = mkdtempSync(join(tmpdir(), 'canvas-build-')), state = mkdtempSync(join(tmpdir(), 'canvas-worker-')), port = Number(process.env.SHARE_PORT ?? 8799);
 const built = Bun.spawnSync(['bun', 'build.ts'], { env: { ...process.env, OUT: out, SHARE_URL: `http://localhost:${port}` } });
 if (built.exitCode) { console.error(String(built.stderr)); process.exit(1); }
 const worker = Bun.spawn(['bunx', 'wrangler', 'dev', '-c', 'worker/wrangler.toml', '--port', String(port), '--persist-to', state, '--var', 'ALLOWED_ORIGIN:http://localhost', '--show-interactive-dev-session=false'], { stdout: 'ignore', stderr: 'ignore', env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } });
 const server = await site(out), a = await browser(), b = await browser(), url = server.url.href;
 const saved = `new Promise((ok, no) => { const q = indexedDB.open('canvas'); q.onerror = no; q.onsuccess = () => { const g = q.result.transaction('elements').objectStore('elements').getAll(); g.onsuccess = () => { q.result.close(); ok(g.result.filter(e => !e.customData?.page && !e.isDeleted)); }; }; })`;
 let failed = 0;
-const check = async (name: string, job: () => Promise<string | void>) => { try { console.log(`pass  ${name}${await job().then(s => s ? `, ${s}` : '')}`); } catch (e) { failed++; console.log(`FAIL  ${name}\n${(e as Error).message}`); } };
+const only = process.argv[2] ?? '';
+const check = async (name: string, job: () => Promise<string | void>) => { if (!new RegExp(only).test(name)) return; try { console.log(`pass  ${name}${await job().then(s => s ? `, ${s}` : '')}`); } catch (e) { failed++; console.log(`FAIL  ${name}\n${(e as Error).message}`); } };
 const ready = `!!document.querySelector('.name span')?.textContent`;
 const keep = `window.__blobs = []; { const make = URL.createObjectURL; URL.createObjectURL = b => { __blobs.push(b); return make.call(URL, b); }; HTMLAnchorElement.prototype.click = () => {}; }`;
 const press = (name: string) => `[...document.querySelectorAll('button')].find(b => b.textContent.startsWith(${JSON.stringify(name)}) || b.ariaLabel === ${JSON.stringify(name)}).click()`;
@@ -51,7 +52,7 @@ try {
   await check('An edit reaches a second browser', async () => {
     for (let i = 0; i < 100; i++) { if (await fetch(`http://localhost:${port}/`, { headers: { origin: 'http://localhost' } }).then(r => r.status === 404, () => false)) break; await Bun.sleep(200); }
     const p = await a.open(url);
-    await p.until(ready); await p.key('Digit2', '2'); await p.drag(200, 200, 360, 280); await p.key('KeyU', 'u', 1); await p.until(`!!document.querySelector('.at-share')`); await p.run(press('Create link'));
+    await p.until(ready); await p.key('KeyN', 'n', 1); await p.until(`document.querySelector('.name span').textContent.startsWith('Untitled 2')`); await p.key('Digit2', '2'); await p.drag(200, 200, 360, 280); await p.key('KeyU', 'u', 1); await p.until(`!!document.querySelector('.at-share')`); await p.run(press('Create link'));
     await p.until(`!!document.querySelector('.at-share input[readonly]')`); const link = await p.run(`document.querySelector('.at-share input[readonly]').value`);
     await p.until(`document.querySelector('.strip .share').textContent.startsWith('Shared')`);
     const q = await b.open(link);
