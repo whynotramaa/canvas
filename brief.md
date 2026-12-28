@@ -72,8 +72,9 @@ Any other dependency needs a reason written in the commit that adds it.
 
 - The canvas is a white sheet on a pale desk. Tools sit in a group on the left, icons only. The menu, page name, zoom and share button sit on a top strip.
 - Shape controls appear in the top strip only when something is selected.
-- Black, white and warm gray, with thin solid and dotted borders and no shadows. Orange-red marks the selection. No blue in the interface.
-- Haffer for the interface and RuneIcons duotone for icons. One icon has one meaning.
+- Black, white and neutral gray, with pill buttons, thin borders and no shadows. Orange-red marks the selection. No blue in the interface.
+- Haffer for the interface. Solid two-tone icons for tools. One icon has one meaning.
+- Lines have a choice of path, corners, ends, stroke, weight and tips. Text has a choice of handwritten, sans, serif and mono fonts.
 - No sparkles icon and no decoration.
 - The layout works on a phone and in dark mode from the first screen.
 

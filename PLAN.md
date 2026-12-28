@@ -64,7 +64,8 @@ On a phone, the page name opens the overview as two columns, and one tap opens a
 1. **A page is a board.** There is one flat list of pages. One page is one `.excalidraw` file, one share link and one history. The previous and next page buttons step through all pages, or through one tag while it is shown.
 2. **Each fact has one owner.** The overview scene owns a page's position. The page record owns its name, tags and elements.
 3. **Saving merges by element version.** Two tabs can hold the same page. A save reads the stored page, keeps the newest version of each element, and writes the result in one transaction. Sharing uses the same merge function.
-4. **Excalidraw's shortcuts win.** `Ctrl+K` stays as "add link", so the command menu uses `Ctrl+/`. Check the overview and page keys against Excalidraw's current list before binding them.
+4. **Extra styles never break a file.** Some fonts, line ends and tips do not exist in Excalidraw. Save the closest Excalidraw value in the normal field and the exact choice in the element's `customData`. In stage 2, confirm that Excalidraw keeps `customData` through open and save.
+5. **Excalidraw's shortcuts win.** `Ctrl+K` stays as "add link", so the command menu uses `Ctrl+/`. Check the overview and page keys against Excalidraw's current list before binding them.
 
 ### Storage
 
@@ -87,7 +88,7 @@ Build in this order. Do not start step 4 until step 3 meets its target.
 3. **Benchmark.** Opening `?bench` loads 10,000 mixed shapes, runs a fixed pan, zoom and drag, and prints the median, 95th percentile and worst frame. Run it on the production build in your normal browser, because an automation browser does not show real speed.
 4. **Editing.** Select, box select, move, resize, rotate, delete, duplicate, undo and inline text.
 5. **Saving.** Save 300ms after the last change and when the tab is hidden. Tell the user when a save fails.
-6. **Interface.** Tool rail, top strip, shape controls and menu, as `DESIGN.md` describes, in light, dark and phone layouts.
+6. **Interface.** Tool rail, top strip, the **Line** and **Font** menus and the main menu, as `DESIGN.md` describes, in light, dark and phone layouts.
 
 ### The performance risk
 
