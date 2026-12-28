@@ -1,34 +1,35 @@
 # Canvas design
 
-Read this before you change any screen. Exact values live in `design/mock.css`. Open `design/editor.html`, `design/text.html`, `design/pages.html` and `design/search.html` in a browser to see them.
+Read this before you change any screen. Exact values live in `design/mock.css`. Open `design/components.html` in a browser to see each part alone. The other files in `design/` show the parts together.
 
 ## The idea
 
-A page is a white sheet on a pale desk. In the overview, each page is the same sheet drawn smaller. Opening the overview shrinks the sheet into its card, and opening a page grows it back.
+The drawing fills the window. A few small white cards sit on top of it, each with one very thin border.
 
-The interface is black, white and neutral gray, so the drawing holds the colour.
+In the overview, each page is a card too. Opening the overview shrinks the page into its card, and opening a page grows it back.
 
-## Depth
+The interface is black and white with one warm colour, so the drawing holds the rest.
 
-There are no shadows. Three things show depth:
+## Borders
 
-- Close tones: the desk is darkest, and cards and the sheet are lightest.
-- A 1px border around each card, with a slightly darker bottom edge.
-- A border that runs from light at the top to dark at the bottom on raised buttons.
-
-The sheet also has a 1px dotted line around it. Lines inside a card are thin and solid.
+Every card has a 1px border in one flat gray. There are no shadows, gradients, dotted outlines or darker edges.
 
 ## Layout
 
-| Part | Desktop | Phone |
+| Place | Desktop | Phone |
 |---|---|---|
-| Top strip, 60px | Menu, page name, previous and next page, shape controls, search, zoom, **Share** | Menu, page name, undo, redo, **Share** |
-| Tools | Left group, icons only, with undo and redo in their own group below | Bottom row, with the other tools behind the last button |
-| Shape controls | Right side of the top strip | Row above the tools |
-| Sheet | Fills the rest | Full width, no radius |
-| Overview | Cards sit where you put them | Two columns, in the same order |
+| Top left | Menu, page name | The same |
+| Top right | Search, **Share** | Undo, redo, **Share** |
+| Bottom centre | Toolbar | The same, with fewer tools and a **More tools** button |
+| Above the toolbar | Controls for the selected shape | The same |
+| Bottom left | Undo, redo | Moved to the top |
+| Bottom right | Zoom | Pinch to zoom |
 
-Shape controls appear only while something is selected. There is no side panel. **Line** and **Font** open as a card under their button, or above the tools on a phone. The page name opens the overview.
+There is no sidebar.
+
+The controls for a selected shape always have the same order: colours, one style button, then **More**. The style button opens a card above it. For a line it opens line styles, and for text it opens fonts. Nothing shows here when nothing is selected.
+
+In the overview, cards sit where you put them. A phone shows them in two columns, in the same order.
 
 ## Type
 
@@ -51,44 +52,153 @@ Haffer, Matter, Apple Garamond and Behind The Nineties load from the computer, n
 
 ## Icons
 
-- Tools use solid two-tone icons, one dark tone and one mid gray. They are drawn on a 24px grid and shown at 22px.
-- Menu, search, undo, redo and options use one 2px outline. Chevrons come from RuneIcons duotone (`runeicons`, Apache-2.0). Copy the SVG into the source, so the package is not loaded at startup.
-- One icon has one meaning. Never use the same icon for two actions.
-- Never use a sparkles icon.
-- Sidebar buttons show the icon only. The tooltip gives the name and shortcut.
+- An icon is a rounded 1.6px line with a peach second colour inside it. On the active tool, the second colour is orange-red.
+- Icons that have nothing to fill, such as undo, menu, chevrons, plus and minus, are a line only. They come from Lucide (`lucide-static`, ISC). The rest are drawn for Canvas. Copy the SVG into the source, so no icon package loads.
+- Icons are drawn on a 24px grid with round corners and ends, and shown at 22px.
+- The second colour is never gray, because gray makes an icon look disabled.
+- One icon has one meaning. Never use a sparkles icon.
+- Toolbar buttons show the icon only. The tooltip gives the name and shortcut.
 
 ## Buttons and corners
 
-- **Share** and **New page** are dark pills. The active tool is a dark rounded tile with the same edge.
-- A chosen option is a light raised tile. A hovered or highlighted row is a flat gray fill.
-- The sheet and cards have a 20px radius, control groups 16px, and buttons inside them 12px. A button's radius is its group's radius minus the padding.
+- **Share** and **New page** are flat black pills. The active tool is a flat black tile.
+- Hovered and chosen items have a flat pale gray fill.
+- Large cards have a 20px radius, toolbars 16px, and buttons inside them 12px.
 
 ## Lines
 
 | Setting | Choices |
 |---|---|
+| Style | Pencil, pen, highlighter, dashed |
 | Path | Straight, curve, elbow |
-| Corners | Sharp, round. Hidden for a curve. |
-| Start and end | None, sharp, open, triangle, dot, bar |
-| Stroke | Solid, dashed, dotted |
-| Weight | Thin, medium, bold, heavy |
-| Tips | Flat, round, tapered |
-| Feel | Clean, light, sketchy |
+| Ends | None, arrow, both |
+| Width | Thin, medium, bold |
 
-A new arrow is an elbow with sharp corners, a sharp end, medium weight and the light feel. The next line keeps the last choices.
+Pencil is the default. A pencil line is several fine strands that meet in a point at both ends, with small gaps that look like graphite. Shapes use the same line, and their corners cross slightly.
+
+A file may use a line style that is not in this table, such as a dotted line. Canvas draws it and saves it unchanged.
 
 ## Colour
 
 - The main button and the active tool are near black, or near white in dark mode.
-- Orange-red marks selection, focus and the text cursor. Nothing else uses it. There is no blue in the interface.
+- Orange-red marks selection, focus, the text cursor and the active icon. Peach, its pale version, is the second colour in icons. There is no other colour in the interface.
 - Text is at least 4.5:1 against its background, including coloured text on its matching fill.
 - Dark mode has its own values. It is not an inverted light mode.
 
 ### Drawing colours
 
-There are seven: ink, gray, blue, green, amber, red and violet. Each has a stroke and a matching pale fill. Shapes use solid fills by default, not hatching.
+There are seven: ink, gray, blue, green, amber, red and violet. Each has a stroke and a matching pale fill. The highlighter is yellow unless you choose another colour.
 
 A file always stores the light value. Dark mode changes the colour only on screen. For any other colour, such as one from an Excalidraw file, dark mode flips the lightness and keeps the hue.
+
+## Keyboard
+
+Every action has a shortcut of one or two keys. The groups follow one rule:
+
+- A number picks a tool.
+- `Shift` and a number pick a colour, in the order the colours appear.
+- `Alt` and a letter change a style, or act on a page.
+- `Ctrl` and a letter edit, as in other apps. On a Mac, use `Cmd`.
+
+Hold `Alt` to see the key on every button. Press `?` for the full list. In a menu, use the arrow keys and `Enter`.
+
+Do not use these keys, because browsers need them:
+
+- `Alt` and a number, which switches tabs in Chrome and Firefox on Linux.
+- `Alt` with B, D, E, F, H, S, T or V, which open browser menus or the address bar.
+- `Ctrl` with a number, L, N, R, T or W.
+
+`Ctrl` + `D` and `Ctrl` + `G` replace a browser shortcut while the canvas has focus, as they do in Excalidraw. Read letters and numbers by key position, so `Alt` works on a Mac. Test the full list in Chrome, Firefox and Safari in stage 1.
+
+Repeat `Alt` + `W`, `A`, `R` or `X` to move to the next font in that group. While you type text, only shortcuts with `Ctrl` or `Alt` work.
+
+### Tools
+
+| Action | Keys |
+|---|---|
+| Select | `1` |
+| Rectangle | `2` |
+| Diamond | `3` |
+| Ellipse | `4` |
+| Arrow | `5` |
+| Line | `6` |
+| Pencil | `7` |
+| Text | `8` |
+| Image | `9` |
+| Eraser | `0` |
+| Hand | `H` |
+
+### Colours
+
+| Action | Keys |
+|---|---|
+| Ink | `Shift` + `1` |
+| Gray | `Shift` + `2` |
+| Blue | `Shift` + `3` |
+| Green | `Shift` + `4` |
+| Amber | `Shift` + `5` |
+| Red | `Shift` + `6` |
+| Violet | `Shift` + `7` |
+| Fill on or off | `Alt` + `I` |
+
+### Lines
+
+| Action | Keys |
+|---|---|
+| Pencil | `Alt` + `P` |
+| Pen | `Alt` + `O` |
+| Highlighter | `Alt` + `M` |
+| Dashed | `Alt` + `-` |
+| Next path | `Alt` + `L` |
+| Next arrow end | `Alt` + `.` |
+| Thinner | `[` |
+| Thicker | `]` |
+
+### Text
+
+| Action | Keys |
+|---|---|
+| Edit text | `Enter` |
+| Handwritten | `Alt` + `W` |
+| Sans | `Alt` + `A` |
+| Serif | `Alt` + `R` |
+| Mono | `Alt` + `X` |
+| Smaller | `[` |
+| Larger | `]` |
+
+### Edit
+
+| Action | Keys |
+|---|---|
+| Undo | `Ctrl` + `Z` |
+| Redo | `Ctrl` + `Y` |
+| Copy | `Ctrl` + `C` |
+| Paste | `Ctrl` + `V` |
+| Duplicate | `Ctrl` + `D` |
+| Group or ungroup | `Ctrl` + `G` |
+| Select all | `Ctrl` + `A` |
+| Delete | `Delete` |
+| Next shape | `Tab` |
+| Add a joined shape | `Ctrl` + `Arrow` |
+| Tidy | `Alt` + `Z` |
+
+### Pages and view
+
+| Action | Keys |
+|---|---|
+| All pages | `` ` `` |
+| New page | `Alt` + `N` |
+| Previous page | `Alt` + `J` |
+| Next page | `Alt` + `K` |
+| Search | `/` |
+| Share | `Alt` + `U` |
+| Menu | `Alt` + `Q` |
+| Zoom in | `+` |
+| Zoom out | `-` |
+| Fit page | `Shift` + `0` |
+| Actual size | `Shift` + `9` |
+| Close or stop | `Esc` |
+| All shortcuts | `?` |
 
 ## Motion
 

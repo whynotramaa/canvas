@@ -18,7 +18,7 @@ The brief asks for pages, tags, search and version history. It does not say how 
 
 ### Choice: an overview canvas, with the command menu for search
 
-Press `` ` `` or select the page name in the top strip. The current page shrinks into a card, and you see all your pages on one canvas.
+Press `` ` `` or select the page name at the top. The current page shrinks into a card, and you see all your pages on one canvas.
 
 ```
 ┌────────┐   ┌────────┐   ┌────────┐
@@ -47,7 +47,7 @@ You choose where pages sit, and they stay there. A new page goes in the next fre
 
 A tag is a plain word. A page can have several, and a tag disappears when no page uses it. Tags have no colours, nesting or settings screen. Showing one tag fades the other cards and leaves every card in its place.
 
-The command menu, `Ctrl+/`, is the only search box. It finds page names, tags, text inside pages, and commands. Typing `#payments` lists the pages with that tag. Results show the thumbnail and tags. Choosing a text match opens the page at that text.
+The command menu, `/`, is the only search box. It finds page names, tags, text inside pages, and commands. Typing `#payments` lists the pages with that tag. Results show the thumbnail and tags. Choosing a text match opens the page at that text.
 
 Version history uses the same view. **Version history** in the command menu lays out one page's saved versions as a row of cards, newest first. Opening a card previews it. Restoring it saves the current state as a version first.
 
@@ -65,7 +65,7 @@ On a phone, the page name opens the overview as two columns, and one tap opens a
 2. **Each fact has one owner.** The overview scene owns a page's position. The page record owns its name, tags and elements.
 3. **Saving merges by element version.** Two tabs can hold the same page. A save reads the stored page, keeps the newest version of each element, and writes the result in one transaction. Sharing uses the same merge function.
 4. **Extra styles never break a file.** Some fonts, line ends and tips do not exist in Excalidraw. Save the closest Excalidraw value in the normal field and the exact choice in the element's `customData`. In stage 2, confirm that Excalidraw keeps `customData` through open and save.
-5. **Excalidraw's shortcuts win.** `Ctrl+K` stays as "add link", so the command menu uses `Ctrl+/`. Check the overview and page keys against Excalidraw's current list before binding them.
+5. **Tool keys match Excalidraw.** The number keys pick the same tools. `DESIGN.md` lists every shortcut. `Shift` with a number picks a colour, where Excalidraw uses `Shift+1` and `Shift+2` to zoom.
 
 ### Storage
 
@@ -84,19 +84,20 @@ Stage 1 creates `pages` and `files` and uses a single page. Later stages add the
 Build in this order. Do not start step 4 until step 3 meets its target.
 
 1. **Project.** Bun, TypeScript, React and one HTML page. Add `bun run dev`, `bun run build` and `bun run typecheck`. Load the production build in a browser, because the first version crashed only there.
-2. **Scene, view and renderer.** Element types that match Excalidraw, a grid index, the cached bitmap and one frame loop. Draw rectangles, diamonds, ellipses, lines, arrows, pen strokes, text and images.
+2. **Scene, view and renderer.** Element types that match Excalidraw, a grid index, the cached bitmap and one frame loop. Draw rectangles, diamonds, ellipses, lines, arrows, pen strokes, text and images, in the pencil style by default.
 3. **Benchmark.** Opening `?bench` loads 10,000 mixed shapes, runs a fixed pan, zoom and drag, and prints the median, 95th percentile and worst frame. Run it on the production build in your normal browser, because an automation browser does not show real speed.
 4. **Editing.** Select, box select, move, resize, rotate, delete, duplicate, undo and inline text.
 5. **Saving.** Save 300ms after the last change and when the tab is hidden. Tell the user when a save fails.
-6. **Interface.** Tool rail, top strip, the **Line** and **Font** menus and the main menu, as `DESIGN.md` describes, in light, dark and phone layouts.
+6. **Interface.** Toolbar, top cards, all shortcuts, the **Line** and **Font** menus and the main menu, as `DESIGN.md` describes, in light, dark and phone layouts.
 
 ### The performance risk
 
 Moving the cached bitmap is cheap. Redrawing it when a pan passes the 256px margin may not be. Try these in order and stop when the benchmark passes:
 
-1. Cache each shape's `Path2D`, and draw plain boxes for shapes under 8px.
-2. When the bitmap moves, redraw only the strips that came into view.
-3. Split a full redraw over several frames and show the old bitmap until it finishes.
+1. Draw pencil lines with fewer strands when they are small on screen. The pencil style draws several strands per line, so it costs more than a plain line.
+2. Cache each shape's `Path2D`, and draw plain boxes for shapes under 8px.
+3. When the bitmap moves, redraw only the strips that came into view.
+4. Split a full redraw over several frames and show the old bitmap until it finishes.
 
 ### Done when
 
