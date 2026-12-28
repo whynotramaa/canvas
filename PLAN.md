@@ -63,7 +63,7 @@ On a phone, the page name opens the overview as two columns, and one tap opens a
 
 1. **A page is a board.** There is one flat list of pages. One page is one `.excalidraw` file, one share link and one history. The previous and next page buttons step through all pages, or through one tag while it is shown.
 2. **Each fact has one owner.** The overview scene owns a page's position. The page record owns its name, tags and elements.
-3. **Saving merges by element version.** Two tabs can hold the same page. A save reads the stored page, keeps the newest version of each element, and writes the result in one transaction. Sharing uses the same merge function.
+3. **Saving merges by element version.** Two tabs can hold the same page. A save reads each changed element, keeps the newest version, and writes the result in one transaction. Sharing uses the same merge function.
 4. **Extra styles never break a file.** Some fonts, line ends and tips do not exist in Excalidraw. Save the closest Excalidraw value in the normal field and the exact choice in the element's `customData`. In stage 2, confirm that Excalidraw keeps `customData` through open and save.
 5. **Tool keys match Excalidraw.** The number keys pick the same tools. `DESIGN.md` lists every shortcut. `Shift` with a number picks a colour, where Excalidraw uses `Shift+1` and `Shift+2` to zoom.
 
@@ -71,13 +71,13 @@ On a phone, the page name opens the overview as two columns, and one tap opens a
 
 | IndexedDB store | Holds |
 |---|---|
-| `pages` | Id, name, tags, elements, background, last edit time |
-| `overview` | One scene with the page cards |
+| `pages` | Id, name, tags, background, last edit time, searchable text |
+| `elements` | One record per element, by page. A save writes only the elements that changed. The page cards use the page id `overview`. |
 | `files` | Image data, by Excalidraw file id |
 | `thumbnails` | One small image per page, redrawn when you leave the page |
 | `versions` | Older copies of a page, added in stage 4 |
 
-Stage 1 creates `pages` and `files` and uses a single page. Later stages add the other stores without moving saved data.
+The database is named `canvas`. The first version used `canvas-workspace`, which Canvas does not touch.
 
 ## Stage 1: fast canvas
 
@@ -104,7 +104,7 @@ Moving the cached bitmap is cheap. Redrawing it when a pan passes the 256px marg
 - The 95th percentile frame is 16ms or less for pan, zoom and drag with 10,000 shapes.
 - A shape you draw is still there after a reload of the production build.
 - Startup JavaScript and CSS are under 150 KB compressed.
-- Startup loads four dependencies: `react`, `react-dom`, `roughjs` and `perfect-freehand`.
+- Startup loads four dependencies: `react`, `react-dom`, `perfect-freehand` and `fractional-indexing`.
 
 ## Later stages
 

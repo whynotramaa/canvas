@@ -1,0 +1,121 @@
+import type { Box, El } from './types';
+import { accent, css, desk, fontCss, fontOf, ink as inkColor, line, muted, paper, theme } from './look';
+import { ink, type Layer } from './ink';
+import { baseline, LINE, widthIn } from './text';
+
+export interface Card { name: string; tags: string[]; dim: boolean; mark?: boolean }
+export interface Env { get(id: string): El | undefined; image(id: string): CanvasImageSource | undefined; card?(el: El): Card | undefined; background: string }
+interface Kept { key: unknown[]; rough?: (Layer & { path: Path2D })[]; fine?: (Layer & { path: Path2D })[] }
+const kept = new Map<string, Kept>();
+const make = () => new Path2D();
+export const forgetInk = () => kept.clear();
+export function layers(el: El, fine: boolean) {
+  const key = [el.type, el.width, el.height, el.points, el.seed, el.strokeWidth, el.strokeStyle, el.roughness, el.roundness, el.fillStyle, el.backgroundColor === 'transparent', el.strokeColor === 'transparent', el.startArrowhead, el.endArrowhead, el.customData, el.elbowed];
+  let k = kept.get(el.id);
+  if (!k || k.key.some((v, i) => v !== key[i])) kept.set(el.id, k = { key });
+  return fine ? (k.fine ??= ink(el, true, make)) : (k.rough ??= ink(el, false, make));
+}
+export const UI = '"Haffer", system-ui, sans-serif';
+export function clip(text: string, max: number, measure: (s: string) => number) {
+  if (measure(text) <= max) return text;
+  let a = 0, b = text.length;
+  while (a < b) { const m = (a + b + 1) >> 1; if (measure(text.slice(0, m) + '…') <= max) a = m; else b = m - 1; }
+  return text.slice(0, a).trimEnd() + '…';
+}
+const place = (ctx: CanvasRenderingContext2D, el: El, k: number, ox: number, oy: number) => {
+  if (!el.angle) { ctx.setTransform(k, 0, 0, k, (el.x - ox) * k, (el.y - oy) * k); return; }
+  let cx = el.width / 2, cy = el.height / 2;
+  if (el.points) { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const [x, y] of el.points) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } cx = (a + c) / 2; cy = (b + d) / 2; }
+  const c = Math.cos(el.angle) * k, s = Math.sin(el.angle) * k;
+  ctx.setTransform(c, s, -s, c, (el.x + cx - ox) * k - cx * c + cy * s, (el.y + cy - oy) * k - cx * s - cy * c);
+};
+function drawCard(ctx: CanvasRenderingContext2D, el: El, env: Env, k: number) {
+  const card = env.card?.(el), image = env.image(el.fileId ?? ''), w = el.width, h = el.height;
+  if (!card) return;
+  ctx.globalAlpha = card.dim ? .35 : 1;
+  ctx.beginPath(); ctx.roundRect(.5, .5, w - 1, h - 1, 16);
+  ctx.fillStyle = paper(); ctx.fill();
+  if (image) { ctx.save(); ctx.clip(); ctx.drawImage(image, 0, 0, w, h); ctx.restore(); }
+  ctx.beginPath(); ctx.roundRect(.5, .5, w - 1, h - 1, 16);
+  ctx.lineWidth = 1; ctx.strokeStyle = card.mark ? accent() : line(); ctx.stroke();
+  if (k * 14 < 4) return;
+  const text = (s: string, x: number, y: number, weight: number, color: string) => {
+    ctx.font = `${weight} 14px ${UI}`; ctx.fillStyle = color;
+    const out = clip(s, w - x, t => ctx.measureText(t).width);
+    ctx.fillText(out, x, y);
+    return x + ctx.measureText(out).width;
+  };
+  text(card.name, 0, h + 25, 500, inkColor());
+  let x = 0;
+  for (const tag of card.tags) { if (x > w - 24) break; x = text('#' + tag, x, h + 45, 400, muted()) + 8; }
+}
+export function paint(ctx: CanvasRenderingContext2D, el: El, k: number, ox: number, oy: number, env: Env) {
+  if (el.type === 'comment') return;
+  const { width: w, height: h } = el;
+  ctx.globalAlpha = el.opacity / 100;
+  if (Math.max(w, h) * k < 8 && el.type !== 'image') {
+    ctx.setTransform(k, 0, 0, k, (el.x - ox) * k, (el.y - oy) * k);
+    ctx.fillStyle = css(el.type === 'text' || el.backgroundColor === 'transparent' ? el.strokeColor : el.backgroundColor);
+    ctx.globalAlpha *= .5;
+    ctx.fillRect(0, 0, w, h);
+    return;
+  }
+  const frame = el.frameId ? env.get(el.frameId) : undefined;
+  if (frame) {
+    ctx.save();
+    ctx.setTransform(k, 0, 0, k, (frame.x - ox) * k, (frame.y - oy) * k);
+    ctx.beginPath(); ctx.roundRect(0, 0, frame.width, frame.height, 8); ctx.clip();
+  }
+  place(ctx, el, k, ox, oy);
+  if (el.type === 'text') drawText(ctx, el, k, env);
+  else if (el.type === 'image') {
+    if (el.customData?.page || el.customData?.snap) drawCard(ctx, el, env, k);
+    else drawImage(ctx, el, env);
+  } else if (el.type === 'frame' || el.type === 'magicframe') {
+    ctx.beginPath(); ctx.roundRect(0, 0, w, h, 8);
+    ctx.lineWidth = 1 / Math.min(1, k); ctx.strokeStyle = line(); ctx.stroke();
+    const size = Math.min(22, 13 / Math.min(1, k));
+    if (size * k > 4) { ctx.font = `500 ${size}px ${UI}`; ctx.fillStyle = muted(); ctx.fillText(clip(el.name || 'Frame', w, t => ctx.measureText(t).width), 0, -size * .55); }
+  } else {
+    ctx.lineCap = ctx.lineJoin = 'round';
+    const alpha = ctx.globalAlpha, stroke = css(el.strokeColor), back = css(el.backgroundColor), fine = k * (.4 + el.strokeWidth * .3) > .55 && Math.max(w, h) * k > 26;
+    for (const { path, back: b, width, alpha: a, dash } of layers(el, fine)) {
+      ctx.globalAlpha = alpha * a;
+      if (!width) { ctx.fillStyle = b ? back : stroke; ctx.fill(path); continue; }
+      ctx.strokeStyle = b ? back : stroke; ctx.lineWidth = Math.max(width, .7 / k);
+      if (dash) ctx.setLineDash(dash);
+      ctx.stroke(path);
+      if (dash) ctx.setLineDash([]);
+    }
+  }
+  if (frame) ctx.restore();
+}
+function drawText(ctx: CanvasRenderingContext2D, el: El, k: number, env: Env) {
+  const size = el.fontSize ?? 20, step = size * (el.lineHeight ?? LINE), host = el.containerId ? env.get(el.containerId) : undefined;
+  if (host?.points) { ctx.fillStyle = env.background; ctx.fillRect(-4, 0, el.width + 8, el.height); }
+  if (size * k < 3.5) return;
+  const font = fontOf(el), lines = (el.text ?? '').split('\n'), align = el.textAlign ?? 'left', base = baseline(font, size, el.lineHeight ?? LINE);
+  ctx.font = fontCss(font, size); ctx.fillStyle = css(el.strokeColor); ctx.textBaseline = 'alphabetic';
+  for (let i = 0; i < lines.length; i++) {
+    const x = align === 'left' ? 0 : (el.width - widthIn(lines[i]!, font, size)) * (align === 'center' ? .5 : 1);
+    ctx.fillText(lines[i]!, x, i * step + base);
+  }
+}
+function drawImage(ctx: CanvasRenderingContext2D, el: El, env: Env) {
+  const image = env.image(el.fileId ?? ''), { width: w, height: h } = el, [sx, sy] = el.scale ?? [1, 1];
+  if (!image) { ctx.fillStyle = desk(); ctx.fillRect(0, 0, w, h); ctx.strokeStyle = line(); ctx.lineWidth = 1; ctx.strokeRect(0, 0, w, h); return; }
+  if (sx < 0 || sy < 0) { ctx.translate(sx < 0 ? w : 0, sy < 0 ? h : 0); ctx.scale(sx, sy); }
+  const c = el.crop, n = image as HTMLImageElement, fx = c ? n.naturalWidth / c.naturalWidth : 1, fy = c ? n.naturalHeight / c.naturalHeight : 1;
+  if (c) ctx.drawImage(image, c.x * fx, c.y * fy, c.width * fx, c.height * fy, 0, 0, w, h); else ctx.drawImage(image, 0, 0, w, h);
+}
+export function picture(els: El[], box: Box, w: number, h: number, env: Env, background: string | null) {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(w)); canvas.height = Math.max(1, Math.round(h));
+  const ctx = canvas.getContext('2d')!;
+  if (background) { ctx.fillStyle = background; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+  const bw = Math.max(1, box[2] - box[0]), bh = Math.max(1, box[3] - box[1]), k = Math.min(w / bw, h / bh);
+  const ox = box[0] - (w / k - bw) / 2, oy = box[1] - (h / k - bh) / 2;
+  for (const el of els) paint(ctx, el, k, ox, oy, env);
+  return canvas;
+}
+export const isDark = () => theme.dark;

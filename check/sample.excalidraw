@@ -1,0 +1,14 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "https://excalidraw.com",
+  "futureField": { "kept": true },
+  "elements": [
+    { "id": "box-a", "type": "rectangle", "x": 100, "y": 100, "width": 180, "height": 90, "angle": 0, "strokeColor": "#1e1e1e", "backgroundColor": "#a5d8ff", "fillStyle": "hachure", "strokeWidth": 2, "strokeStyle": "solid", "roughness": 1, "opacity": 100, "groupIds": [], "frameId": null, "index": "a0", "roundness": { "type": 3 }, "seed": 1968410350, "version": 141, "versionNonce": 1296513, "isDeleted": false, "boundElements": [{ "type": "text", "id": "text-a" }, { "id": "arrow-1", "type": "arrow" }], "updated": 1700000000000, "link": "https://excalidraw.com", "locked": false, "customData": { "team": "payments" }, "unknownField": [1, 2, 3] },
+    { "id": "text-a", "type": "text", "x": 150, "y": 132.5, "width": 80, "height": 25, "angle": 0, "strokeColor": "#1e1e1e", "backgroundColor": "transparent", "fillStyle": "solid", "strokeWidth": 2, "strokeStyle": "solid", "roughness": 1, "opacity": 100, "groupIds": [], "frameId": null, "index": "a1", "roundness": null, "seed": 7, "version": 12, "versionNonce": 99, "isDeleted": false, "boundElements": null, "updated": 1700000000000, "link": null, "locked": false, "fontSize": 20, "fontFamily": 5, "text": "Checkout", "textAlign": "center", "verticalAlign": "middle", "containerId": "box-a", "originalText": "Checkout", "autoResize": true, "lineHeight": 1.25 },
+    { "id": "box-b", "type": "diamond", "x": 460, "y": 80, "width": 160, "height": 130, "angle": 0.2, "strokeColor": "#e03131", "backgroundColor": "transparent", "fillStyle": "cross-hatch", "strokeWidth": 4, "strokeStyle": "dotted", "roughness": 2, "opacity": 70, "groupIds": ["g1"], "frameId": null, "index": "a2", "roundness": { "type": 2 }, "seed": 3, "version": 5, "versionNonce": 5, "isDeleted": false, "boundElements": [{ "id": "arrow-1", "type": "arrow" }], "updated": 1700000000000, "link": null, "locked": true },
+    { "id": "arrow-1", "type": "arrow", "x": 285, "y": 145, "width": 170, "height": 2, "angle": 0, "strokeColor": "#1e1e1e", "backgroundColor": "transparent", "fillStyle": "solid", "strokeWidth": 2, "strokeStyle": "dashed", "roughness": 1, "opacity": 100, "groupIds": [], "frameId": null, "index": "a3", "roundness": { "type": 2 }, "seed": 4, "version": 60, "versionNonce": 6, "isDeleted": false, "boundElements": [], "updated": 1700000000000, "link": null, "locked": false, "points": [[0, 0], [170, 2]], "lastCommittedPoint": null, "startBinding": { "elementId": "box-a", "focus": 0.02, "gap": 5 }, "endBinding": { "elementId": "box-b", "focus": -0.1, "gap": 6 }, "startArrowhead": "crowfoot_many", "endArrowhead": "triangle_outline", "elbowed": false }
+  ],
+  "appState": { "gridSize": 20, "gridStep": 5, "gridModeEnabled": false, "viewBackgroundColor": "#fffce8" },
+  "files": {}
+}

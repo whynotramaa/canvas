@@ -1,0 +1,30 @@
+{
+  "name": "canvas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun build.ts --serve",
+    "build": "bun build.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p worker",
+    "test": "bun test src",
+    "check": "bun check/run.ts",
+    "share:dev": "wrangler dev -c worker/wrangler.toml --var ALLOWED_ORIGIN:http://localhost",
+    "share:deploy": "wrangler deploy -c worker/wrangler.toml"
+  },
+  "dependencies": {
+    "@dagrejs/dagre": "^3.1.5",
+    "fractional-indexing": "^4.0.0",
+    "perfect-freehand": "^1.2.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@types/bun": "^1.5.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "lucide-static": "^1.96.0",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

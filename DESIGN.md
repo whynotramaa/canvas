@@ -57,7 +57,7 @@ Haffer, Matter, Apple Garamond and Behind The Nineties load from the computer, n
 - Icons are drawn on a 24px grid with round corners and ends, and shown at 22px.
 - The second colour is never gray, because gray makes an icon look disabled.
 - One icon has one meaning. Never use a sparkles icon.
-- Toolbar buttons show the icon only. The tooltip gives the name and shortcut.
+- Toolbar buttons show the icon with its key below it. The tooltip gives the name.
 
 ## Buttons and corners
 
@@ -100,7 +100,7 @@ Every action has a shortcut of one or two keys. The groups follow one rule:
 - `Alt` and a letter change a style, or act on a page.
 - `Ctrl` and a letter edit, as in other apps. On a Mac, use `Cmd`.
 
-Hold `Alt` to see the key on every button. Press `?` for the full list. In a menu, use the arrow keys and `Enter`.
+Each button shows its key in small muted text under the icon. Hold `Alt` to darken those labels. Phones and tablets hide them. Press `?` for the full list. In a menu, use the arrow keys and `Enter`.
 
 Do not use these keys, because browsers need them:
 
@@ -192,6 +192,9 @@ Repeat `Alt` + `W`, `A`, `R` or `X` to move to the next font in that group. Whil
 | Next page | `Alt` + `K` |
 | Search | `/` |
 | Share | `Alt` + `U` |
+| Comment | `Alt` + `C` |
+| Rename page | `F2` |
+| Tag pages, in the overview | `#` |
 | Menu | `Alt` + `Q` |
 | Zoom in | `+` |
 | Zoom out | `-` |

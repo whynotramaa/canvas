@@ -62,7 +62,7 @@ The rule is to do the least work per frame and keep one owner for each piece of 
 
 ## Stack
 
-TypeScript, Bun, React for the panels, Canvas 2D, `roughjs`, `perfect-freehand` and plain CSS. The site is static on Vercel. Sharing runs on one Cloudflare Worker.
+TypeScript, Bun, React for the panels, Canvas 2D, `perfect-freehand`, `fractional-indexing` and plain CSS. Tidy and Mermaid load `@dagrejs/dagre` on first use. Pencil lines and hatching are drawn by `src/ink.ts`, so `roughjs` is not needed. The site is static on Vercel. Sharing runs on one Cloudflare Worker.
 
 Any other dependency needs a reason written in the commit that adds it.
 
