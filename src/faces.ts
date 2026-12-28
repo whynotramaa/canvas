@@ -1,3 +1,4 @@
+import { PAID } from './look';
 import gaegu from './fonts/gaegu.woff2';
 import excalifont from './fonts/excalifont.woff2';
 import patrick from './fonts/patrick-hand.woff2';
@@ -27,11 +28,6 @@ const RANGES: Record<string, string> = {
   'Geist Mono': '100 900',
   Gaegu: '700',
 };
-const LOCAL: Record<string, string[]> = {
-  Matter: ['Matter VF', 'MatterVF'],
-  'Apple Garamond': ['Apple Garamond', 'AppleGaramond'],
-  'Behind The Nineties': ['Behind The Nineties', 'BehindTheNineties', 'BehindTheNineties-Regular'],
-};
 export function addFaces() {
   for (const [name, url] of Object.entries(FACES))
     document.fonts.add(
@@ -40,6 +36,6 @@ export function addFaces() {
         display: 'swap',
       }),
     );
-  for (const [name, list] of Object.entries(LOCAL))
-    document.fonts.add(new FontFace(name, list.map(l => `local("${l}")`).join(',')));
+  for (const [name, list] of Object.entries(PAID))
+    if (name !== 'Haffer') document.fonts.add(new FontFace(name, list.map(l => `local("${l}")`).join(',')));
 }

@@ -1,5 +1,5 @@
 import type { Binding, Box, El, Pt } from './types';
-import { bump, moved, type Scene } from './scene';
+import { anchors, bump, moved, type Scene } from './scene';
 import { bounds, canBind, center, extent, grow, inside, isLinear, outline, toPath, turn } from './geom';
 import { pathOf } from './look';
 import { route, simplify, type Port, type Side } from './route';
@@ -120,13 +120,9 @@ export function worldPoints(el: El): Pt[] {
   const c = center(el);
   return (el.points ?? []).map(p => turn([p[0] + el.x, p[1] + el.y], c, el.angle));
 }
-export function reroute(
-  scene: Scene,
-  arrow: El,
-  look: (id: string) => El | undefined = id => scene.get(id),
-): Partial<El> | null {
-  const a = arrow.startBinding ? look(arrow.startBinding.elementId) : undefined,
-    b = arrow.endBinding ? look(arrow.endBinding.elementId) : undefined;
+export function reroute(scene: Scene, arrow: El): Partial<El> | null {
+  const a = arrow.startBinding ? scene.get(arrow.startBinding.elementId) : undefined,
+    b = arrow.endBinding ? scene.get(arrow.endBinding.elementId) : undefined;
   const pts = worldPoints(arrow);
   if (pts.length < 2) return null;
   let next: Pt[];
@@ -164,12 +160,6 @@ export const cornered = (el: El): Partial<El> => {
     m = (a[0] + b[0]) / 2;
   return { ...withPoints(el, simplify([a, [m, a[1]], [m, b[1]], b])), angle: 0 };
 };
-function* anchors(el: El | undefined): Generator<[string, string]> {
-  if (!el || el.isDeleted) return;
-  if (el.startBinding) yield [el.startBinding.elementId, 'arrow'];
-  if (el.endBinding) yield [el.endBinding.elementId, 'arrow'];
-  if (el.containerId) yield [el.containerId, 'text'];
-}
 export const follow =
   (scene: Scene) =>
   (changes: [El | undefined, El][]): El[] => {
@@ -220,7 +210,7 @@ export const follow =
 export function fitBox(text: El, box: El): El[] {
   const next = { ...text, ...settle(text, box) } as El;
   if (isLinear(box) || next.height <= room(box)[1] + 0.5) return [next];
-  const height = needed(box, next.height),
+  const height = needed(box.type, next.height),
     grown = bump(box, { height });
   return [{ ...next, ...settle(next, grown) } as El, grown];
 }

@@ -108,7 +108,8 @@ CREATE TABLE IF NOT EXISTS parts(n INTEGER PRIMARY KEY AUTOINCREMENT, conn INTEG
       const blob = message.slice(1),
         { seq } = this.sql.exec<{ seq: number }>('INSERT INTO log(data) VALUES (?) RETURNING seq', blob).one();
       this.tell(frame(0, seq, blob), ws);
-      const { n } = this.sql.exec<{ n: number }>('SELECT COUNT(*) n FROM log').one();
+      const { low } = this.sql.exec<{ low: number }>('SELECT MIN(seq) low FROM log').one(),
+        n = seq - low + 1;
       if (n >= COMPACT_AFTER && !(n % 50)) ws.send(frame(4, seq));
     } else if (kind === 2) {
       const upto = view.getUint32(1),

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as Key, type ReactNode } from 'react';
 import * as app from './app';
-import { byName, COMMANDS, label, SECTIONS, toggle, type Command } from './commands';
+import { ARROWS, byName, cap, COMMANDS, label, SECTIONS, toggle, type Command } from './commands';
 import { ICONS, type Icon } from './icons';
 import { ink, PathText } from './ink';
 import { create } from './files';
@@ -15,6 +15,7 @@ import {
   GROUPS,
   picked as stored,
   plain,
+  weightOf,
   type FontGroup,
   type Path,
   type Slop,
@@ -37,7 +38,6 @@ function Act({
   on,
   off,
   open,
-  text,
 }: {
   name: string;
   icon: Icon;
@@ -45,18 +45,16 @@ function Act({
   on?: boolean;
   off?: boolean;
   open?: boolean;
-  text?: string;
 }) {
-  const c = byName(name),
-    t = text ?? name;
+  const c = byName(name);
   return (
     <button
       className={`b ${cls}${on ? ' on' : ''}${open ? ' open' : ''}`}
       disabled={off}
-      aria-label={t}
+      aria-label={name}
       aria-pressed={on}
       aria-expanded={open}
-      title={c.keys ? `${t} (${label(c.keys)})` : t}
+      title={c.keys ? `${name} (${label(c.keys)})` : name}
       onClick={fire(name)}
     >
       <Svg name={icon} />
@@ -65,12 +63,10 @@ function Act({
 }
 const Sep = ({ cls = '' }) => <i className={'sep ' + cls} />;
 
-const drawn = (points: Pt[], width: number, seed = 7, slop = 0) =>
-  ink(
-    create('line', { seed, points, strokeWidth: width, width: 1, height: 1, customData: { wobble: slop } }),
-    true,
-    () => new PathText(),
-  ).map((l, i) => <path key={i + width + ':' + points[0]} d={l.path.d} strokeWidth={l.width} opacity={l.alpha} />);
+const drawn = (points: Pt[], width: number, seed = 7) =>
+  ink(create('line', { seed, points, strokeWidth: width, width: 1, height: 1 }), true, () => new PathText()).map(
+    (l, i) => <path key={i + width + ':' + points[0]} d={l.path.d} strokeWidth={l.width} opacity={l.alpha} />,
+  );
 const G = ({ children }: { children: ReactNode }) => (
   <svg className="g" viewBox="0 0 56 24" aria-hidden="true">
     {children}
@@ -227,7 +223,7 @@ const FILLS: ['solid' | 'hatch', string, ReactNode][] = [
 ];
 
 function roam(e: Key<HTMLElement>) {
-  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  const d = ARROWS[e.key];
   if (!d || ((e.target as HTMLElement).matches('input:not([type=color]), textarea') && d[0])) return;
   const all = [...e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input')],
     from = document.activeElement?.getBoundingClientRect();
@@ -326,7 +322,7 @@ function Row<T>({
     </div>
   );
 }
-const PALES = COLORS.slice(1).map((c): [string, string] => [fill(c), c[0]!.toUpperCase() + c.slice(1)]);
+const PALES = COLORS.slice(1).map((c): [string, string] => [fill(c), cap(c)]);
 function Backs({
   name = 'Fill',
   value,
@@ -447,7 +443,7 @@ function FontCard() {
               key={f}
               className={'f' + (f === p.font ? ' on' : '')}
               aria-pressed={f === p.font}
-              style={{ fontFamily: fontStack(f), fontWeight: f === 'Gaegu' ? 700 : 400 }}
+              style={{ fontFamily: fontStack(f), fontWeight: weightOf(f) }}
               onClick={() => app.ed().setFont(f)}
             >
               {f}
@@ -616,7 +612,7 @@ function Selection() {
                 className={'c' + (c === p.color ? ' on' : '')}
                 aria-pressed={c === p.color}
                 aria-label={c}
-                title={`${c[0]!.toUpperCase() + c.slice(1)} (${label('Shift')} ${i + 1})`}
+                title={`${cap(c)} (${label('Shift')} ${i + 1})`}
                 onClick={() => app.ed().setColor(c)}
               >
                 <i style={{ background: `var(--d-${c})` }} />
@@ -1170,7 +1166,7 @@ function Tags() {
   use(s => s.epoch);
   const list = targets(),
     [q, setQ] = useState(''),
-    t = q.trim().replace(/^#/, '').toLowerCase(),
+    t = app.tidyTag(q),
     all = app.tags().filter(x => x.includes(t));
   if (!list.length) return null;
   const flip = (tag: string) => {
@@ -1201,9 +1197,9 @@ function Tags() {
           </button>
         );
       })}
-      {t && !all.includes(t.replace(/\s+/g, '-')) && (
+      {t && !all.includes(t) && (
         <button className="item" onClick={() => flip(t)}>
-          <span>Add #{t.replace(/\s+/g, '-')}</span>
+          <span>Add #{t}</span>
         </button>
       )}
     </Card>

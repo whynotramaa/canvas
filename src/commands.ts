@@ -31,7 +31,7 @@ const tool = (name: string, keys: string, t: Tool, also?: string): Command => ({
   run: () => ed().pick(t),
   when: page,
 });
-const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+export const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 const font = (name: string, keys: string, group: 'Handwritten' | 'Sans' | 'Serif' | 'Mono'): Command => ({
   name,
   keys,
@@ -258,7 +258,7 @@ const go = (c: Command, e: KeyboardEvent) => {
     app.run(() => c.run(e));
   return true;
 };
-const ARROWS: Record<string, [number, number]> = {
+export const ARROWS: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],
   ArrowUp: [0, -1],

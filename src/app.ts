@@ -1,13 +1,14 @@
+import { generateNKeysBetween } from 'fractional-indexing';
 import type { Box, El, FileData, Note, Pt } from './types';
 import { bump, nonce, Scene, uid } from './scene';
 import { View } from './view';
 import { Renderer } from './render';
 import { Editor } from './editor';
 import { bounds, overlaps, union } from './geom';
-import { paper, css, desk, setPage, stroke, swatch, theme, colorOf, COLORS, type Color } from './look';
+import { paper, css, desk, setPage, stroke, swatch, theme, COLORS, type Color } from './look';
 import { follow } from './links';
 import { forgetMetrics, settle } from './text';
-import { clip, picture, forgetInk, UI, type Env } from './paint';
+import { clip, forgetInk, picture, UI, type Env } from './paint';
 import { copyOf, create, decode, download, parse, serialize, takeImage } from './files';
 import * as store from './store';
 import type { Page, Version } from './store';
@@ -64,7 +65,11 @@ export const when = (at: number) => {
     minute: '2-digit',
   }).format(at);
 };
-const phone = () => view.w <= 720;
+const words = (els: El[]) =>
+  els
+    .flatMap(el => (el.type === 'text' ? [(el.originalText ?? el.text ?? '').replace(/\s+/g, ' ')] : []))
+    .join('\n')
+    .slice(0, 40000);
 const fail = (e: unknown) => say(e instanceof Error ? e.message : 'Something went wrong.', true);
 export const run = (job: () => unknown) => {
   try {
@@ -79,7 +84,8 @@ let dirty = new Map<string, El>(),
   saving: Promise<void> = Promise.resolve(),
   metaDirty = false,
   before: El[] = [];
-const versioned = new Map<string, number>();
+const versioned = new Map<string, number>(),
+  stored = new Set<string>();
 function queue(els: El[]) {
   for (const el of els) dirty.set(el.id, el);
   metaDirty = true;
@@ -99,12 +105,7 @@ export function flush(): Promise<void> {
   metaDirty = false;
   if (!page) return saving;
   if (batch.size) page.edited = Date.now();
-  if ([...batch.values()].some(el => el.type === 'text'))
-    page.words = scene
-      .list()
-      .flatMap(el => (el.type === 'text' ? [(el.originalText ?? el.text ?? '').replace(/\s+/g, ' ')] : []))
-      .join('\n')
-      .slice(0, 40000);
+  if ([...batch.values()].some(el => el.type === 'text')) page.words = words(scene.list());
   if (get().mode === 'page') page.view = [view.x, view.y, view.z];
   const els = [...batch.values()],
     snap = batch.size > 0 && Date.now() - (versioned.get(page.id) ?? 0) > 6e5;
@@ -149,7 +150,11 @@ async function need(els: El[]) {
   ];
   await Promise.all(
     ids.map(async id => {
-      const f = files.get(id) ?? (await store.file(id));
+      let f = files.get(id);
+      if (!f) {
+        f = await store.file(id);
+        if (f) stored.add(id);
+      }
       if (!f) return;
       files.set(id, f);
       try {
@@ -160,24 +165,42 @@ async function need(els: El[]) {
   return ids.length > 0;
 }
 const fetchImages = (els: El[]) =>
-  void need(els).then(any => {
-    if (any) renderer.refresh();
-  });
+  need(els).then(
+    any => {
+      if (any) renderer.refresh();
+    },
+    () => {},
+  );
+async function keepFiles(list: FileData[]) {
+  await store.saveFiles(list);
+  for (const f of list) stored.add(f.id);
+}
+function release() {
+  const used = new Set(scene.list().map(el => el.fileId));
+  for (const id of images.keys()) if (!used.has(id)) images.delete(id);
+  for (const id of files.keys()) if (!used.has(id) && stored.has(id)) files.delete(id);
+  history = [];
+  previewed = null;
+  past.load([]);
+  forgetInk();
+}
 
 const thumbKey = (id: string) => id + (theme.dark ? '|dark|neat' : '|light|neat');
 const drawThumb = (els: El[], background: string) => {
   const map = new Map(els.map(el => [el.id, el])),
     shown = els.filter(el => !el.isDeleted && el.type !== 'comment'),
     box = union(shown.map(bounds)),
-    pad = Math.max(box[2] - box[0], (box[3] - box[1]) * 1.6, 300) * 0.07;
-  return picture(
-    shown,
-    [box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad],
-    640,
-    400,
-    { ...env, get: id => map.get(id), background: css(background) },
-    css(background),
-  );
+    pad = Math.max(box[2] - box[0], (box[3] - box[1]) * 1.6, 300) * 0.07,
+    canvas = picture(
+      shown,
+      [box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad],
+      640,
+      400,
+      { ...env, get: id => map.get(id), background: css(background) },
+      css(background),
+    );
+  for (const el of shown) if (!scene.byId.has(el.id)) forgetInk(el.id);
+  return canvas;
 };
 const blobOf = (c: HTMLCanvasElement) => new Promise<Blob | null>(ok => c.toBlob(ok, 'image/webp', 0.85));
 const fresh = new Map<string, number>();
@@ -220,7 +243,7 @@ async function loadThumbs() {
     await loadThumb(page).catch(() => {});
     const box = wall.box.get(cardId(page.id));
     if (!had && box && active !== past) renderer.changed([box], []);
-    if (!had && phone()) renderer.refresh();
+    if (!had && editor.narrow()) renderer.refresh();
   }
 }
 export async function thumbUrl(page: Page) {
@@ -307,6 +330,7 @@ export async function openPage(id: string, find?: string) {
     empty: !scene.order.length,
   });
   show(scene, view, page.background);
+  release();
   goTo(view, page.view ?? fitted(scene, view));
   if (find) reveal(find);
   titled(page.name);
@@ -314,7 +338,7 @@ export async function openPage(id: string, find?: string) {
   try {
     localStorage.setItem('canvas-page', id);
   } catch {}
-  fetchImages(els);
+  const loading = fetchImages(scene.list());
   if (!versioned.has(id)) {
     versioned.set(id, Date.now());
     void store
@@ -322,7 +346,10 @@ export async function openPage(id: string, find?: string) {
       .then(t => versioned.set(id, t.length ? Math.max(...t) : els.length ? 0 : Date.now()))
       .catch(() => {});
   }
-  if (page.room) await connect(page);
+  if (page.room) {
+    await loading;
+    await connect(page);
+  }
 }
 function reveal(find: string) {
   const q = find.toLowerCase(),
@@ -371,10 +398,7 @@ async function make(name: string, extra: Partial<Page> = {}, els: El[] = []) {
     created: Date.now(),
     ...extra,
   };
-  page.words = els
-    .flatMap(el => (el.type === 'text' ? [(el.originalText ?? el.text ?? '').replace(/\s+/g, ' ')] : []))
-    .join('\n')
-    .slice(0, 40000);
+  page.words = words(els);
   pages.set(page.id, page);
   await store.savePage(page);
   if (els.length) await store.saveElements(page.id, els);
@@ -415,7 +439,7 @@ export async function overview() {
     await flush();
   }
   set({ mode: 'overview', panel: null, tag: null, name: 'Pages', thread: null, note: null });
-  const small = phone();
+  const small = editor.narrow();
   if (small) layPhone();
   const s = small ? past : wall,
     v = small ? pastView : wallView;
@@ -520,7 +544,7 @@ export async function setPaper(color: string) {
   await same(page);
   link?.send({ meta: metaOf(page) });
 }
-const tidyTag = (t: string) => t.trim().replace(/^#+/, '').replace(/\s+/g, '-').toLowerCase().slice(0, 40);
+export const tidyTag = (t: string) => t.trim().replace(/^#+/, '').replace(/\s+/g, '-').toLowerCase().slice(0, 40);
 export async function toggleTag(list: Page[], raw: string) {
   const tag = tidyTag(raw);
   if (!tag || !list.length) return;
@@ -559,6 +583,7 @@ export async function versions() {
   leaveThumb();
   await flush();
   history = await store.versions(now);
+  await fetchImages(history.flatMap(v => v.elements));
   if (!history.length) {
     say('No older versions yet. Canvas keeps one every 10 minutes while you draw.');
     return;
@@ -583,7 +608,9 @@ export async function versions() {
   past.select([map[0]!.id]);
   goTo(
     pastView,
-    phone() ? [-20, -pastView.h / 2 + 120, 1] : pastView.around([0, 0, Math.min(map.length, 4) * 380 - 60, 260]),
+    editor.narrow()
+      ? [-20, -pastView.h / 2 + 120, 1]
+      : pastView.around([0, 0, Math.min(map.length, 4) * 380 - 60, 260]),
   );
 }
 function preview(id: string) {
@@ -671,7 +698,7 @@ export async function saveFile() {
 export async function openFile(f: File) {
   const doc = parse(await f.text());
   for (const [id, file] of Object.entries(doc.files)) files.set(id, file);
-  await store.saveFiles(Object.values(doc.files));
+  await keepFiles(Object.values(doc.files));
   const page = await make(
     unused(f.name.replace(/\.(excalidraw|json)$/i, '') || 'Untitled'),
     { background: doc.background, rest: doc.rest },
@@ -717,7 +744,7 @@ export async function addImages(list: Blob[], at = spot()) {
       );
     files.set(file.id, file);
     images.set(file.id, image);
-    await store.saveFiles([file]);
+    await keepFiles([file]);
     const width = (image.naturalWidth || 300) * k,
       height = (image.naturalHeight || 200) * k;
     out.push(
@@ -752,7 +779,7 @@ export async function pasteText(text: string, at = spot()) {
       const doc = parse(text),
         list = doc.elements.filter(el => !el.isDeleted);
       for (const [id, f] of Object.entries(doc.files)) files.set(id, f);
-      await store.saveFiles(Object.values(doc.files));
+      await keepFiles(Object.values(doc.files));
       if (list.length) {
         insert(list, at);
         fetchImages(list);
@@ -833,12 +860,10 @@ export function order(front: boolean) {
     all = scene.list(),
     mine = all.filter(el => ids.has(el.id));
   if (!mine.length || mine.length === all.length) return;
-  void import('fractional-indexing').then(({ generateNKeysBetween }) => {
-    const keys = front
-      ? generateNKeysBetween(all.at(-1)!.index, null, mine.length)
-      : generateNKeysBetween(null, all[0]!.index, mine.length);
-    scene.update(mine.map((el, i) => bump(el, { index: keys[i]! })));
-  });
+  const keys = front
+    ? generateNKeysBetween(all.at(-1)!.index, null, mine.length)
+    : generateNKeysBetween(null, all[0]!.index, mine.length);
+  scene.update(mine.map((el, i) => bump(el, { index: keys[i]! })));
 }
 export function walk(dx: number, dy: number) {
   const list = active.list(),
@@ -886,17 +911,22 @@ export const shareLink = () => {
   return r ? `${location.origin}${location.pathname}#${r.id}.${r.key}` : '';
 };
 let soon = new Map<string, El>(),
+  recent = new Map<string, El>(),
   sendTimer: ReturnType<typeof setTimeout> | undefined,
   peerAt = 0;
 function broadcast(els: El[]) {
   if (!link) return;
-  for (const el of els) soon.set(el.id, el);
+  for (const el of els) {
+    soon.set(el.id, el);
+    recent.set(el.id, el);
+  }
   sendTimer ??= setTimeout(() => {
     sendTimer = undefined;
-    const list = [...soon.values()],
-      hold = editor.busy;
+    const hold = editor.busy,
+      list = [...(hold ? recent : soon).values()];
+    recent = new Map();
     if (!hold) soon = new Map();
-    link?.send({ els: list, files: Object.values(usedFiles(list)) }, hold);
+    link?.send({ els: list, files: hold ? undefined : Object.values(usedFiles(list)) }, hold);
     if (hold) broadcast([]);
   }, 60);
 }
@@ -915,7 +945,7 @@ async function connect(page: Page) {
       if (now !== page.id) return;
       if (m.files) {
         for (const f of m.files) if (f.dataURL?.startsWith('data:image/')) files.set(f.id, f);
-        void store.saveFiles(m.files).catch(() => {});
+        void keepFiles(m.files).catch(() => {});
         images.size && m.files.forEach(f => images.delete(f.id));
         fetchImages(scene.list());
       }
@@ -959,6 +989,12 @@ async function connect(page: Page) {
       }
       if (s !== 'on') peers.clear();
       set({ shared: s });
+    },
+    fail: locked => {
+      if (now !== page.id) return;
+      if (!locked) return say('Some shared changes could not be read or sent. Your drawing is still saved here.', true);
+      say('This link cannot read the shared page, so your changes stay in this browser and are not sent.', true);
+      set({ shared: 'off', people: 0 });
     },
     all: () => ({
       els: [...scene.byId.values()],
@@ -1038,7 +1074,7 @@ function below(p: Pt, twice: boolean) {
       x += w + 8;
     }
   }
-  if (phone()) {
+  if (editor.narrow()) {
     if (!twice) enter(el);
     return true;
   }
@@ -1156,6 +1192,7 @@ export function mount(host: HTMLElement) {
   wire(past, pastView);
   scene.onChange = (boxes, els, source) => {
     if (source === 'load') editor.pins.clear();
+    for (const el of els) if (el.isDeleted) forgetInk(el.id);
     for (const el of els)
       if (el.type === 'comment')
         if (el.isDeleted) editor.pins.delete(el.id);
@@ -1324,20 +1361,7 @@ export async function start() {
   } catch {}
   const page = pages.get(last)?.deleted ? undefined : pages.get(last);
   const first =
-    page ??
-    live().sort((a, b) => b.edited - a.edited)[0] ??
-    (await make('Untitled').catch(() => {
-      const p: Page = {
-        id: uid(),
-        name: 'Untitled',
-        tags: [],
-        background: '#ffffff',
-        edited: Date.now(),
-        created: Date.now(),
-      };
-      pages.set(p.id, p);
-      return p;
-    }));
+    page ?? live().sort((a, b) => b.edited - a.edited)[0] ?? (await make('Untitled').catch(() => live()[0]!));
   await openPage(first.id).catch(() => {
     now = first.id;
     set({ name: first.name, empty: true });
@@ -1374,14 +1398,7 @@ export function erase() {
 export const debug = {
   scene,
   view,
-  wall,
-  wallView,
   get renderer() {
     return renderer;
   },
-  get editor() {
-    return editor;
-  },
-  forgetInk,
-  colorOf,
 };

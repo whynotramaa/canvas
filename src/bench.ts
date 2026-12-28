@@ -56,7 +56,6 @@ export async function bench() {
   const { scene, view, renderer } = debug;
   scene.load(board(10000));
   set({ empty: false, name: 'Benchmark' });
-  document.documentElement.style.setProperty('--page', 'var(--sheet)');
   view.set(9000, 5000, 1);
   renderer.redraw();
   await document.fonts.ready;

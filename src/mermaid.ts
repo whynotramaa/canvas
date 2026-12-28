@@ -1,7 +1,7 @@
 import type { El, Pt } from './types';
 import { create } from './files';
 import { fill, fontNumber, sloppy, stroke, type Slop } from './look';
-import { reroute, worldPoints } from './links';
+import { GAP, reroute, worldPoints } from './links';
 import { flow, LINE, needed, settle, WRAP } from './text';
 import { layout } from './tidy';
 import { union, bounds, inside, isLinear, isShape } from './geom';
@@ -179,10 +179,9 @@ export function build(source: string, font: string, slop: Slop): El[] {
   for (const n of nodes) {
     const f = flow(n.label, font, size, 240),
       h = f.lines * size * LINE,
-      probe = { type: n.type } as El,
       k = n.type === 'diamond' ? 2 : n.type === 'ellipse' ? Math.SQRT2 : 1;
     const width = Math.max(120, (f.width + 36) * k),
-      height = Math.max(n.type === 'diamond' ? 110 : 64, needed(probe, h + 16));
+      height = Math.max(n.type === 'diamond' ? 110 : 64, needed(n.type, h + 16));
     const el = create(n.type, {
       ...base,
       width,
@@ -220,11 +219,10 @@ export function build(source: string, font: string, slop: Slop): El[] {
       }
     }
   }
-  const byId = new Map([...shapes.values()].map(el => [el.id, el])),
-    look = (id: string) => byId.get(id);
-  const nowhere = { near: () => [...byId.keys()], get: look } as unknown as Scene;
+  const byId = new Map([...shapes.values()].map(el => [el.id, el]));
+  const nowhere = { near: () => [...byId.keys()], get: (id: string) => byId.get(id) } as unknown as Scene;
   const arrows: El[] = [],
-    bind = (el: El, fixedPoint: Pt) => ({ elementId: el.id, focus: 0, gap: 8, fixedPoint, mode: 'orbit' });
+    bind = (el: El, fixedPoint: Pt) => ({ elementId: el.id, focus: 0, gap: GAP, fixedPoint, mode: 'orbit' });
   const pairs = new Set<string>(),
     solid = [...shapes.values()];
   const cuts = (path: El, ends: El[]) => {
@@ -296,7 +294,7 @@ export function build(source: string, font: string, slop: Slop): El[] {
       startArrowhead: e.start ? 'arrow' : null,
       endArrowhead: e.end ? 'arrow' : null,
     });
-    const arrow = { ...raw, ...reroute(nowhere, raw, look) } as El;
+    const arrow = { ...raw, ...reroute(nowhere, raw) } as El;
     pairs.add(pair);
     if (again || cuts(arrow, [a, b])) late.push([e, raw, again]);
     else finish(e, arrow);
@@ -326,17 +324,16 @@ export function build(source: string, font: string, slop: Slop): El[] {
     ];
     const tries = ways.map(([p, q]) => {
       const el = { ...raw, elbowed: true, startBinding: bind(a, p), endBinding: bind(b, q) } as El,
-        arrow = { ...el, ...reroute(nowhere, el, look) } as El;
+        arrow = { ...el, ...reroute(nowhere, el) } as El;
       return { arrow, clash: clashes(worldPoints(arrow)) };
     });
     finish(e, tries.reduce((best, t) => (t.clash < best.clash ? t : best)).arrow);
   }
-  const hosts = new Map([...byId]);
   const all = [
       ...out,
       ...shapes.values(),
       ...arrows,
-      ...texts.map(t => ({ ...t, ...settle(t, hosts.get(t.containerId!)) })),
+      ...texts.map(t => ({ ...t, ...settle(t, byId.get(t.containerId!)) })),
     ],
     keys = generateNKeysBetween(null, null, all.length);
   return all.map((el, i) => ({ ...el, ...(isShape(el) || isLinear(el) ? sloppy(el, slop) : null), index: keys[i]! }));

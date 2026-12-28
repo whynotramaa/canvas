@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test';
 import { merge, withIndexes } from './scene';
 import { route, type Port } from './route';
-import { opener, keyFrom, seal, secret } from './sync';
+import { opener, keyFrom, Link, seal, secret, type Hooks, type Message } from './sync';
+import { create } from './files';
 import type { Box, El, Pt } from './types';
 
 const el = (id: string, version: number, versionNonce = 0) => ({ id, version, versionNonce }) as El;
@@ -103,4 +104,111 @@ test('shared messages open only with the right key and room', async () => {
   expect(got).toEqual({ els });
   expect(opener(key, 'room-two')(parts[0]!)).rejects.toThrow();
   expect(opener(await keyFrom(secret()), 'room-one')(parts[0]!)).rejects.toThrow();
+});
+
+class Socket {
+  static last: Socket;
+  readyState = 1;
+  sent: Uint8Array[] = [];
+  onmessage!: (e: { data: ArrayBuffer }) => void;
+  constructor() {
+    Socket.last = this;
+  }
+  send(data: Uint8Array) {
+    this.sent.push(data);
+  }
+  close() {}
+  deliver(kind: number, blob = new Uint8Array(0)) {
+    const data = new Uint8Array(5 + blob.length);
+    data[0] = kind;
+    data.set(blob, 5);
+    this.onmessage({ data: data.buffer });
+  }
+}
+async function room(take: (m: Message) => void = () => {}) {
+  globalThis.WebSocket = Socket as unknown as typeof WebSocket;
+  const raw = secret(),
+    log: string[] = [],
+    hooks: Hooks = {
+      take,
+      peer: () => {},
+      people: () => {},
+      status: s => log.push(s),
+      fail: locked => log.push('fail ' + locked),
+      all: () => ({ els: [el('mine', 1)] }),
+    },
+    link = new Link('http://localhost', 'room-one', raw, hooks),
+    socket = Socket.last,
+    sealed = async (m: Message, key = raw) => (await seal(await keyFrom(key), 'room-one', m))[0]!;
+  return { link, socket, log, sealed };
+}
+const settle = () => Bun.sleep(100);
+
+test('history that cannot be read is reported and the room is never written to', async () => {
+  const { link, socket, log, sealed } = await room();
+  socket.deliver(0, await sealed({ els: [el('theirs', 1)] }, secret()));
+  socket.deliver(3);
+  await settle();
+  link.send({ els: [el('mine', 2)] });
+  socket.deliver(4);
+  await settle();
+  expect(log).toEqual(['joining', 'fail true']);
+  expect(socket.sent).toEqual([]);
+});
+test('one unreadable entry in a readable room does not lock anyone out', async () => {
+  const { socket, log, sealed } = await room();
+  socket.deliver(0, await sealed({ els: [el('garbage', 1)] }, secret()));
+  socket.deliver(0, await sealed({ els: [el('theirs', 1)] }));
+  socket.deliver(3);
+  await settle();
+  expect(log).toEqual(['joining', 'fail false', 'on']);
+  expect(socket.sent.length).toBe(1);
+});
+test('a message that fails is reported once and does not stop later ones', async () => {
+  const taken: string[] = [],
+    { socket, log, sealed } = await room(m => {
+      if (m.els![0]!.id === 'bad') throw new Error('broken');
+      taken.push(m.els![0]!.id);
+    });
+  socket.deliver(3);
+  for (const id of ['bad', 'bad', 'good']) socket.deliver(1, await sealed({ els: [el(id, 1)] }));
+  await settle();
+  expect(taken).toEqual(['good']);
+  expect(log).toEqual(['joining', 'on', 'fail false']);
+});
+test('an exported picture cannot be made to carry markup or remote links', async () => {
+  globalThis.document ??= {
+    createElement: () => ({
+      getContext: () => ({
+        measureText: () => ({ width: 1, fontBoundingBoxAscent: 1, fontBoundingBoxDescent: 0 }),
+      }),
+    }),
+  } as unknown as Document;
+  const { svg } = await import('./export'),
+    bad = '"/><script>alert(1)</script><a b="',
+    far = 'url(http://example.com/x.svg#a)',
+    box = { x: 0, y: 0, width: 10, height: 10 },
+    frame = create('frame', { ...box, id: bad, name: bad, backgroundColor: far }),
+    els = [
+      frame,
+      create('rectangle', { ...box, frameId: bad, strokeColor: far, backgroundColor: bad, opacity: bad as never }),
+      create('text', {
+        ...box,
+        text: bad,
+        fontSize: bad as never,
+        strokeColor: bad,
+        customData: { font: bad, back: far },
+      }),
+      create('image', {
+        ...box,
+        fileId: 'f',
+        scale: [-1, bad] as never,
+        crop: { x: bad, y: 0, width: 1, height: 1 } as never,
+      }),
+    ],
+    files = new Map([['f', { id: 'f', mimeType: 'image/png', dataURL: 'data:image/png;base64,AA==', created: 0 }]]),
+    out = await (await svg(els, { get: () => frame, image: () => undefined, background: far }, files)).text();
+  expect(out).not.toContain('<script');
+  expect(out).not.toContain('url(http');
+  expect(out).not.toContain('NaN');
 });

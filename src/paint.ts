@@ -1,5 +1,6 @@
 import type { Box, El } from './types';
-import { accent, css, desk, faint, fontCss, fontOf, ink as inkColor, line, muted, paper, theme } from './look';
+import { accent, css, desk, faint, fontCss, fontOf, ink as inkColor, line, muted, paper } from './look';
+import { extent } from './geom';
 import { ink, type Layer } from './ink';
 import { baseline, LINE, widthIn } from './text';
 
@@ -22,7 +23,7 @@ interface Kept {
 }
 const kept = new Map<string, Kept>();
 const make = () => new Path2D();
-export const forgetInk = () => kept.clear();
+export const forgetInk = (id?: string) => (id ? kept.delete(id) : kept.clear());
 export function layers(el: El, fine: boolean) {
   const key = [
     el.type,
@@ -66,16 +67,7 @@ const place = (ctx: CanvasRenderingContext2D, el: El, k: number, ox: number, oy:
   let cx = el.width / 2,
     cy = el.height / 2;
   if (el.points) {
-    let a = Infinity,
-      b = Infinity,
-      c = -Infinity,
-      d = -Infinity;
-    for (const [x, y] of el.points) {
-      a = Math.min(a, x);
-      b = Math.min(b, y);
-      c = Math.max(c, x);
-      d = Math.max(d, y);
-    }
+    const [a, b, c, d] = extent(el.points);
     cx = (a + c) / 2;
     cy = (b + d) / 2;
   }
@@ -269,4 +261,3 @@ export function picture(els: El[], box: Box, w: number, h: number, env: Env, bac
   for (const el of els) paint(ctx, el, k, ox, oy, env);
   return canvas;
 }
-export const isDark = () => theme.dark;

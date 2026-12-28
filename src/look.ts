@@ -120,7 +120,7 @@ const FALLBACK: Record<FontGroup, string> = {
   Mono: 'Geist Mono',
 };
 const FROM_NUMBER: Record<number, string> = { 1: 'Excalifont', 5: 'Excalifont', 3: 'Geist Mono', 8: 'Geist Mono' };
-const PAID: Record<string, string[]> = {
+export const PAID: Record<string, string[]> = {
   Haffer: ['Haffer XH', 'HafferXH-Regular'],
   Matter: ['Matter VF', 'MatterVF'],
   'Apple Garamond': ['Apple Garamond', 'AppleGaramond'],
@@ -130,7 +130,8 @@ export const groupOf = (font: string) => GROUPS.find(g => (FONTS[g] as readonly 
 export const fontNumber = (font: string) => NUMBER[groupOf(font)];
 export const fontOf = (el: El): string => el.customData?.font ?? FROM_NUMBER[el.fontFamily ?? 5] ?? 'Funnel Sans';
 export const fontStack = (font: string) => `"${font}", "${FALLBACK[groupOf(font)]}", system-ui`;
-export const fontCss = (font: string, size: number) => `${font === 'Gaegu' ? 700 : 400} ${size}px ${fontStack(font)}`;
+export const weightOf = (font: string) => (font === 'Gaegu' ? 700 : 400);
+export const fontCss = (font: string, size: number) => `${weightOf(font)} ${size}px ${fontStack(font)}`;
 let installed: Promise<Set<string>> | null = null;
 export const fontsHere = () =>
   (installed ??= Promise.all(

@@ -12,7 +12,7 @@ export async function site(dir = 'dist') {
     },
   });
 }
-export async function browser(size = '1440x900') {
+export async function browser() {
   const profile = mkdtempSync(join(tmpdir(), 'canvas-check-')),
     child = Bun.spawn(['blood-browser', 'serve', '--cdp', '--port=0', '--user-data-dir=' + profile], {
       stdout: 'ignore',
@@ -47,8 +47,7 @@ export async function browser(size = '1440x900') {
       });
     await send('Runtime.enable');
     await send('Page.enable');
-    const [width, height] = size.split('x').map(Number);
-    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     await send('Page.navigate', { url });
     const run = async <T = any>(expression: string): Promise<T> => {
       const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
@@ -79,36 +78,17 @@ export async function browser(size = '1440x900') {
         await mouse('mouseMoved', x1 + ((x2 - x1) * i) / steps, y1 + ((y2 - y1) * i) / steps);
       await mouse('mouseReleased', x2, y2);
     };
-    const click = async (x: number, y: number) => {
-      await mouse('mousePressed', x, y);
-      await mouse('mouseReleased', x, y);
-    };
     const key = async (code: string, k: string, modifiers = 0) => {
       await send('Input.dispatchKeyEvent', { type: 'keyDown', code, key: k, modifiers });
       await send('Input.dispatchKeyEvent', { type: 'keyUp', code, key: k, modifiers });
-    };
-    const type = (text: string) => send('Input.insertText', { text });
-    const shot = async (path: string) => {
-      const r = await send('Page.captureScreenshot', { format: 'png' });
-      await Bun.write(path, Buffer.from(r.data, 'base64'));
     };
     return {
       send,
       run,
       until,
-      mouse,
       drag,
-      click,
       key,
-      type,
-      shot,
       problems,
-      size: (width: number, height: number, mobile = false) =>
-        send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile }),
-      dark: (on: boolean) =>
-        send('Emulation.setEmulatedMedia', {
-          features: [{ name: 'prefers-color-scheme', value: on ? 'dark' : 'light' }],
-        }),
       close: () => ws.close(),
     };
   };

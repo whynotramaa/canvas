@@ -22,9 +22,12 @@ export interface Hooks {
   peer(id: number, p: Peer | null): void;
   people(n: number): void;
   status(s: 'joining' | 'on' | 'lost' | 'gone'): void;
+  fail(locked: boolean): void;
   all(): Message;
 }
-const CHUNK = 700_000;
+const CHUNK = 700_000,
+  MAX_PARTS = 100,
+  MAX_PENDING = 64;
 const text = new TextEncoder();
 export const encode64 = (b: Uint8Array) =>
   btoa(String.fromCharCode(...b))
@@ -80,9 +83,11 @@ export function opener(key: CryptoKey, room: string) {
       n = view.getUint16(18),
       id = encode64(plain.subarray(0, 16)),
       list = parts.get(id) ?? [];
+    if (n > MAX_PARTS) throw new Error('Message too large');
     list[i] = plain.subarray(20);
     if (Object.keys(list).length < n) {
       parts.set(id, list);
+      if (parts.size > MAX_PENDING) parts.delete(parts.keys().next().value!);
       return null;
     }
     parts.delete(id);
@@ -115,6 +120,9 @@ export class Link {
   private sentFiles = new Set<string>();
   private ready = false;
   private closed = false;
+  private failed = false;
+  private read = false;
+  private told?: boolean;
   private tries = 0;
   private outbox: Promise<unknown> = Promise.resolve();
   private inbox: Promise<unknown> = Promise.resolve();
@@ -135,32 +143,40 @@ export class Link {
     ws.binaryType = 'arraybuffer';
     this.known.clear();
     this.sentFiles.clear();
-    this.ready = false;
+    this.ready = this.failed = this.read = false;
     ws.onmessage = e => {
       const data = new Uint8Array(e.data as ArrayBuffer),
         kind = data[0],
         n = new DataView(data.buffer).getUint32(1);
-      this.inbox = this.inbox.then(async () => {
-        if (this.ws !== ws) return;
-        if (kind === 0 || kind === 1) {
-          const m = await (await open)(data.subarray(5)).catch(() => null);
-          if (!m) return;
-          if (m.peer) this.hooks.peer(n, m.peer);
-          if (kind === 0) {
-            this.note(m.els ?? []);
-            for (const f of m.files ?? []) this.sentFiles.add(f.id);
-          }
-          if (m.els || m.files || m.meta) this.hooks.take(m, kind === 1);
-        } else if (kind === 3) {
-          this.ready = true;
-          this.tries = 0;
-          this.hooks.status('on');
-          const all = this.hooks.all();
-          this.send({ ...all, els: all.els?.filter(el => this.known.get(el.id) !== this.mark(el)) });
-        } else if (kind === 4) await this.compact(n);
-        else if (kind === 5) this.hooks.peer(n, null);
-        else if (kind === 6) this.hooks.people(n);
-      });
+      this.inbox = this.inbox
+        .then(async () => {
+          if (this.ws !== ws) return;
+          if (kind === 0 || kind === 1) {
+            const m = await (await open)(data.subarray(5));
+            this.read = true;
+            if (!m) return;
+            if (m.peer) this.hooks.peer(n, m.peer);
+            if (kind === 0) {
+              this.note(m.els ?? []);
+              for (const f of m.files ?? []) this.sentFiles.add(f.id);
+            }
+            if (m.els || m.files || m.meta) this.hooks.take(m, kind === 1);
+          } else if (kind === 3) {
+            this.ready = this.read || !this.failed;
+            this.tries = 0;
+            if (this.failed) this.report(!this.ready);
+            if (!this.ready) return;
+            this.hooks.status('on');
+            const all = this.hooks.all();
+            this.send({ ...all, els: all.els?.filter(el => this.known.get(el.id) !== this.mark(el)) });
+          } else if (kind === 4) await this.compact(n);
+          else if (kind === 5) this.hooks.peer(n, null);
+          else if (kind === 6) this.hooks.people(n);
+        })
+        .catch(() => {
+          this.failed = true;
+          if (this.ready) this.report(false);
+        });
     };
     ws.onclose = e => {
       if (this.ws !== ws || this.closed) return;
@@ -177,6 +193,11 @@ export class Link {
     };
   }
   private mark = (el: El) => el.version + ':' + el.versionNonce;
+  private report(locked: boolean) {
+    if (this.told || this.told === locked) return;
+    this.told = locked;
+    this.hooks.fail(locked);
+  }
   private note(els: El[]) {
     for (const el of els) this.known.set(el.id, this.mark(el));
   }
@@ -186,7 +207,9 @@ export class Link {
         for (const blob of await seal(await this.key, this.room, m))
           if (this.ws?.readyState === 1) this.ws.send(frame(kind, [], blob));
       })
-      .catch(() => {});
+      .catch(() => {
+        this.report(false);
+      });
   }
   send(m: Message, live = false) {
     if (!this.ready) return;
@@ -199,6 +222,7 @@ export class Link {
       this.post(live ? 1 : 0, { ...m, files: files?.length ? files : undefined });
   }
   private async compact(seq: number) {
+    if (!this.ready) return;
     const all = this.hooks.all(),
       blobs = await seal(await this.key, this.room, all);
     this.note(all.els ?? []);

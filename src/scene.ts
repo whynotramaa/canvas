@@ -39,6 +39,12 @@ export function withIndexes(els: El[]) {
   return els.map((el, i) => ({ ...el, index: keys[i]! }));
 }
 
+export function* anchors(el: El | undefined): Generator<[string, string]> {
+  if (!el || el.isDeleted) return;
+  if (el.startBinding) yield [el.startBinding.elementId, 'arrow'];
+  if (el.endBinding) yield [el.endBinding.elementId, 'arrow'];
+  if (el.containerId) yield [el.containerId, 'text'];
+}
 export class Scene {
   byId = new Map<string, El>();
   box = new Map<string, Box>();
@@ -141,12 +147,6 @@ export class Scene {
       }
     return [...seen].sort((a, b) => this.rank.get(a)! - this.rank.get(b)!);
   }
-  private *anchors(el: El) {
-    if (el.startBinding) yield el.startBinding.elementId;
-    if (el.endBinding) yield el.endBinding.elementId;
-    if (el.containerId) yield el.containerId;
-  }
-
   private apply(els: El[], source: Source) {
     const dirty: Box[] = [];
     let sort = false,
@@ -156,7 +156,7 @@ export class Scene {
       const old = this.get(el.id);
       if (old) {
         dirty.push(this.box.get(el.id)!);
-        for (const id of this.anchors(old)) this.links.get(id)?.delete(el.id);
+        for (const [id] of anchors(old)) this.links.get(id)?.delete(el.id);
       }
       this.byId.set(el.id, el);
       if (!el.isDeleted) {
@@ -167,7 +167,7 @@ export class Scene {
         this.box.set(el.id, box);
         dirty.push(box);
         this.place(el.id, box);
-        for (const id of this.anchors(el)) {
+        for (const [id] of anchors(el)) {
           const set = this.links.get(id);
           if (set) set.add(el.id);
           else this.links.set(id, new Set([el.id]));

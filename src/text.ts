@@ -61,14 +61,18 @@ export function flow(text: string, font: string, size: number, max = Infinity) {
   for (const raw of text.replaceAll('\r', '').split('\n'))
     if (max === Infinity) lines.push(raw);
     else wrapLine(raw, font, size, Math.max(size, max), lines);
-  return { text: lines.join('\n'), lines: lines.length, width: Math.max(4, ...lines.map(l => widthIn(l, font, size))) };
+  return {
+    text: lines.join('\n'),
+    lines: lines.length,
+    width: lines.reduce((w, l) => Math.max(w, widthIn(l, font, size)), 4),
+  };
 }
+const inset = (type: string) => (type === 'ellipse' ? Math.SQRT1_2 : type === 'diamond' ? 0.5 : 1);
 export function room(box: El): [number, number] {
-  const k = box.type === 'ellipse' ? Math.SQRT1_2 : box.type === 'diamond' ? 0.5 : 1;
+  const k = inset(box.type);
   return [box.width * k - PAD * 2, box.height * k - PAD * 2];
 }
-export const needed = (box: El, height: number) =>
-  (height + PAD * 2) / (box.type === 'ellipse' ? Math.SQRT1_2 : box.type === 'diamond' ? 0.5 : 1);
+export const needed = (type: string, height: number) => (height + PAD * 2) / inset(type);
 function longest(p: Pt[], width: number, height: number): Pt[] {
   let best = p,
     most = -1,

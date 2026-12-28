@@ -13,7 +13,6 @@ import {
   isLinear,
   isShape,
   localBox,
-  midpoint,
   outline,
   overlaps,
   touches,
@@ -32,6 +31,7 @@ import {
   fontOf,
   FONTS,
   MARKER,
+  MARKER_SCALE,
   page,
   pathOf,
   sloppy,
@@ -104,7 +104,6 @@ export class Editor {
   onBelow: (p: Pt, twice: boolean) => boolean = () => false;
   onPin: (id: string) => void = () => {};
   onImage: () => void = () => {};
-  onLook: () => void = () => {};
   private act: Act | null = null;
   private marquee: Box | null = null;
   private aimed: El | null = null;
@@ -412,7 +411,7 @@ export class Editor {
       !el &&
       picked.size > 1 &&
       inside(
-        { ...create('rectangle', {}), ...this.asBox(union([...picked].map(id => bounds(this.scene.get(id)!)))) },
+        { type: 'rectangle', angle: 0, ...this.asBox(union([...picked].map(id => bounds(this.scene.get(id)!)))) } as El,
         p,
       )
     )
@@ -428,7 +427,6 @@ export class Editor {
     const drag = this.dragging(p, e.altKey && mode === 'page');
     return {
       move: drag.move,
-      stop: drag.stop,
       up: q => {
         const moved = drag.up(q);
         if (!moved && had && e.shiftKey) this.scene.select([...picked].filter(id => !ids.includes(id)));
@@ -527,7 +525,6 @@ export class Editor {
         } else this.renderer.drop();
         return true;
       },
-      stop: () => {},
     };
   }
   private reframe(ids: string[]) {
@@ -660,8 +657,7 @@ export class Editor {
       move: (p, e) => {
         if (!live) {
           live = true;
-          this.scene.begin();
-          this.renderer.lift(this.closure(originals.map(el => el.id)));
+          this.lifting(this.closure(originals.map(el => el.id)));
         }
         const q = turn(p, c, -f.angle),
           dx = q[0] - start[0],
@@ -754,8 +750,7 @@ export class Editor {
       },
       up: () => {
         if (live) {
-          this.scene.end();
-          this.renderer.drop();
+          this.landed();
         }
       },
     };
@@ -772,8 +767,7 @@ export class Editor {
       move: (p, e) => {
         if (!live) {
           live = true;
-          this.scene.begin();
-          this.renderer.lift(this.closure(originals.map(el => el.id)));
+          this.lifting(this.closure(originals.map(el => el.id)));
         }
         let d = Math.atan2(p[1] - c[1], p[0] - c[0]) - a0;
         if (e.shiftKey) {
@@ -794,8 +788,7 @@ export class Editor {
       },
       up: () => {
         if (live) {
-          this.scene.end();
-          this.renderer.drop();
+          this.landed();
         }
       },
     };
@@ -815,8 +808,7 @@ export class Editor {
       move: (p, e) => {
         if (!live) {
           live = true;
-          this.scene.begin();
-          this.renderer.lift(this.closure([o.id]));
+          this.lifting(this.closure([o.id]));
         }
         const pts = base.slice(),
           other = pts[first ? 1 : i - 1]!;
@@ -841,8 +833,7 @@ export class Editor {
       up: () => {
         this.aimed = null;
         if (live) {
-          this.scene.end();
-          this.renderer.drop();
+          this.landed();
         }
       },
       stop: () => {
@@ -874,6 +865,14 @@ export class Editor {
     const out = { ...el, ...styled(el, n.style) };
     return type === 'freedraw' ? out : { ...out, ...sloppy(out, n.wobble) };
   }
+  private lifting(ids: Iterable<string>) {
+    this.scene.begin();
+    this.renderer.lift(ids);
+  }
+  private landed() {
+    this.scene.end();
+    this.renderer.drop();
+  }
   private shaping(p: Pt, type: string): Act {
     const el = this.base(type) as El;
     let live = false;
@@ -882,8 +881,7 @@ export class Editor {
         if (!live) {
           if (Math.hypot(q[0] - p[0], q[1] - p[1]) * this.view.z < 4) return;
           live = true;
-          this.scene.begin();
-          this.renderer.lift([el.id]);
+          this.lifting([el.id]);
         }
         let w = q[0] - p[0],
           h = q[1] - p[1];
@@ -908,8 +906,7 @@ export class Editor {
           this.scene.update([{ ...el, x: p[0] - w / 2, y: p[1] - h / 2, width: w, height: h }]);
         }
         this.reframe([el.id]);
-        this.scene.end();
-        this.renderer.drop();
+        this.landed();
         this.pick('select');
         this.scene.select([el.id]);
       },
@@ -945,8 +942,7 @@ export class Editor {
         if (!live) {
           if (Math.hypot(q[0] - p[0], q[1] - p[1]) * this.view.z < 4) return;
           live = true;
-          this.scene.begin();
-          this.renderer.lift([el.id]);
+          this.lifting([el.id]);
         }
         const to =
           type === 'arrow' && !e.ctrlKey
@@ -969,8 +965,7 @@ export class Editor {
         if (live && path === 'curve') this.scene.patch([el.id], o => this.bow(o));
         if (live) {
           this.reframe([el.id]);
-          this.scene.end();
-          this.renderer.drop();
+          this.landed();
           this.pick('select');
           this.scene.select([el.id]);
         } else this.renderer.touch();
@@ -1004,8 +999,7 @@ export class Editor {
       points: Pt[] = [[0, 0]],
       pressures: number[] = pen ? [e.pressure] : [];
     const el = { ...this.base('freedraw'), x: p[0], y: p[1], points, pressures, simulatePressure: !pen } as El;
-    this.scene.begin();
-    this.renderer.lift([el.id]);
+    this.lifting([el.id]);
     const put = () => {
       const b = extent(points);
       this.scene.update([
@@ -1033,8 +1027,7 @@ export class Editor {
       },
       up: () => {
         this.reframe([el.id]);
-        this.scene.end();
-        this.renderer.drop();
+        this.landed();
       },
     };
   }
@@ -1237,7 +1230,6 @@ export class Editor {
     } else this.scene.patch(this.scene.selected, change);
     if (this.edit) this.place();
     this.scene.onSelect();
-    this.onLook();
   }
   private keep(patch: Partial<Defaults>) {
     Object.assign(this.next, patch);
@@ -1319,7 +1311,7 @@ export class Editor {
   }
   setWidth(w: number) {
     this.keep({ width: w });
-    this.look(el => (this.drawn(el) ? { strokeWidth: el.customData?.marker ? w * 7 : w } : null));
+    this.look(el => (this.drawn(el) ? { strokeWidth: el.customData?.marker ? w * MARKER_SCALE : w } : null));
   }
   setPath(path: Path) {
     this.keep({ path });
@@ -1457,14 +1449,13 @@ export class Editor {
     }
     return [...new Map(out.map(el => [el.id, el])).values()];
   }
-  add(els: El[], select = true) {
+  add(els: El[]) {
     let last = this.scene.nextIndex();
     const out = els.map(el => ({ ...el, index: (last = after(last)) }));
     this.scene.update(out);
-    if (select)
-      this.scene.select(
-        out.filter(el => !el.containerId && !(el.frameId && out.some(f => f.id === el.frameId))).map(el => el.id),
-      );
+    this.scene.select(
+      out.filter(el => !el.containerId && !(el.frameId && out.some(f => f.id === el.frameId))).map(el => el.id),
+    );
   }
   copier: (els: El[], dx: number, dy: number) => El[] = els => els;
   copyHere(dx: number, dy: number) {
@@ -1733,8 +1724,5 @@ export class Editor {
   }
   middle(): Pt {
     return this.view.world(this.view.w / 2, this.view.h / 2);
-  }
-  spot(el: El): Pt {
-    return el.points ? (([x, y]) => [x + el.x, y + el.y] as Pt)(midpoint(trace(el))) : center(el);
   }
 }

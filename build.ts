@@ -3,7 +3,6 @@ import { gzipSync } from 'node:zlib';
 
 const serve = process.argv.includes('--serve');
 const share = process.env.SHARE_URL ?? (serve ? 'http://localhost:8787' : '');
-if (!serve) process.env.NODE_ENV = 'production';
 const outdir = process.env.OUT ?? 'dist';
 await rm(outdir, { recursive: true, force: true });
 const build = async () => {
