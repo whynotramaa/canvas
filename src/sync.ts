@@ -29,7 +29,7 @@ const CHUNK = 700_000,
   MAX_PARTS = 100,
   MAX_PENDING = 64;
 const text = new TextEncoder();
-export const encode64 = (b: Uint8Array) =>
+const encode64 = (b: Uint8Array) =>
   btoa(String.fromCharCode(...b))
     .replaceAll('+', '-')
     .replaceAll('/', '_')
@@ -43,7 +43,7 @@ const pipe = async (b: Uint8Array<ArrayBuffer>, t: GenericTransformStream) =>
       new Blob([b]).stream().pipeThrough(t as ReadableWritablePair<Uint8Array, BufferSource>),
     ).arrayBuffer(),
   );
-export const keyFrom = (raw: string) =>
+export const keyFrom = async (raw: string) =>
   crypto.subtle.importKey('raw', decode64(raw), 'AES-GCM', false, ['encrypt', 'decrypt']);
 export async function seal(key: CryptoKey, room: string, m: Message): Promise<Uint8Array<ArrayBuffer>[]> {
   const body = await pipe(text.encode(JSON.stringify(m)), new CompressionStream('gzip')),
@@ -135,11 +135,17 @@ export class Link {
   ) {
     this.key = keyFrom(raw);
     this.connect();
+    this.key.catch(() => {
+      this.failed = true;
+      this.report(true);
+      this.close();
+    });
   }
   private connect() {
     this.hooks.status('joining');
     const ws = (this.ws = new WebSocket(`${this.base.replace(/^http/, 'ws')}/room/${this.room}`)),
       open = this.key.then(k => opener(k, this.room));
+    open.catch(() => {});
     ws.binaryType = 'arraybuffer';
     this.known.clear();
     this.sentFiles.clear();
@@ -225,6 +231,7 @@ export class Link {
     if (!this.ready) return;
     const all = this.hooks.all(),
       blobs = await seal(await this.key, this.room, all);
+    if (this.ws?.readyState !== 1) return;
     this.note(all.els ?? []);
     blobs.forEach((b, i) => this.ws?.send(frame(2, [...four(seq), i === blobs.length - 1 ? 1 : 0], b)));
   }

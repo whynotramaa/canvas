@@ -1,5 +1,5 @@
 import type { Box, El } from './types';
-import { accent, css, desk, faint, fontCss, fontOf, ink as inkColor, line, muted, paper } from './look';
+import { accent, css, desk, faint, fontCss, fontOf, ink as inkColor, line, muted, paper, UI } from './look';
 import { extent } from './geom';
 import { ink, type Layer } from './ink';
 import { baseline, LINE, widthIn } from './text';
@@ -24,7 +24,7 @@ interface Kept {
 const kept = new Map<string, Kept>();
 const make = () => new Path2D();
 export const forgetInk = (id?: string) => (id ? kept.delete(id) : kept.clear());
-export function layers(el: El, fine: boolean) {
+function layers(el: El, fine: boolean) {
   const key = [
     el.type,
     el.width,
@@ -47,7 +47,6 @@ export function layers(el: El, fine: boolean) {
   if (!k || k.key.some((v, i) => v !== key[i])) kept.set(el.id, (k = { key }));
   return fine ? (k.fine ??= ink(el, true, make)) : (k.rough ??= ink(el, false, make));
 }
-export const UI = '"Haffer", "Funnel Sans", system-ui, sans-serif';
 export function clip(text: string, max: number, measure: (s: string) => number) {
   if (measure(text) <= max) return text;
   let a = 0,

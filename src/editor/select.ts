@@ -76,7 +76,7 @@ export function selecting(ed: Editor, p: Pt, e: PointerEvent): Act {
     },
   };
 }
-export function boxing(ed: Editor, p: Pt, add: boolean): Act {
+function boxing(ed: Editor, p: Pt, add: boolean): Act {
   const before = add ? [...ed.scene.selected] : [];
   if (!add) {
     ed.inGroup = null;
@@ -103,7 +103,7 @@ export function boxing(ed: Editor, p: Pt, add: boolean): Act {
     },
   };
 }
-export function dragging(ed: Editor, p: Pt, copy: boolean) {
+function dragging(ed: Editor, p: Pt, copy: boolean) {
   let moving: El[] = [],
     live = false,
     ghost = false,

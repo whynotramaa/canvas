@@ -119,7 +119,11 @@ const faces = (fonts: Set<string>) =>
   Promise.all(
     [...fonts]
       .filter(f => Object.hasOwn(FACES, f))
-      .map(async f => `@font-face{font-family:"${f}";src:url(${await readAs(await (await fetch(FACES[f]!)).blob())})}`),
+      .map(f =>
+        fetch(FACES[f]!)
+          .then(async r => (r.ok ? `@font-face{font-family:"${f}";src:url(${await readAs(await r.blob())})}` : ''))
+          .catch(() => ''),
+      ),
   );
 export async function svg(els: El[], env: Env, files: Map<string, FileData>) {
   const box = area(els),

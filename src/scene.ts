@@ -2,7 +2,7 @@ import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing';
 import type { Box, El } from './types';
 import { bounds, grow, overlaps, pad } from './geom';
 
-export type Source = 'local' | 'remote' | 'load';
+type Source = 'local' | 'remote' | 'load';
 type Entry = Map<string, { before?: El; after: El }>;
 const CELL = 400;
 export const uid = () => crypto.randomUUID().replaceAll('-', '').slice(0, 20);

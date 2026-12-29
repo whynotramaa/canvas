@@ -117,7 +117,7 @@ export function Row<T>({
 }: {
   name: string;
   list: [T, string, ReactNode][];
-  value: T;
+  value: T | null;
   pick: (v: T) => void;
 }) {
   return (

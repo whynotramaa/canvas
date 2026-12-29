@@ -23,6 +23,8 @@ import {
   titled,
   view,
   wall,
+  arrive,
+  visit,
 } from './world';
 import { fetchImages, release } from './media';
 import { flush, loaded, pageWords, savePageChange, trackVersions } from './saving';
@@ -41,16 +43,35 @@ function expired(page: Page, els: El[]) {
       .catch(() => {});
   return gone;
 }
+async function read(id: string, mine: number) {
+  await flush();
+  const stored = id === pageId ? null : await store.elements(id);
+  if (mine !== visit) return;
+  editor.stop();
+  editor.text.finish();
+  return stored ?? [...scene.byId.values()];
+}
 export async function openPage(id: string, find?: string) {
   if (!pages.has(id)) return;
+  const mine = arrive();
   editor.text.finish();
+  if (id === pageId) disconnect();
+  const els = await read(id, mine);
+  if (!els) return;
   if (pageId && pageId !== id && get().mode === 'page') leaveThumb();
-  await flush();
+  void flush();
   disconnect();
   const page = pages.get(id)!,
-    els = await store.elements(id);
+    loading = enterPage(page, els, find);
+  trackVersions(id, !els.length);
+  if (page.room) {
+    await loading;
+    await connect(page);
+  }
+}
+function enterPage(page: Page, els: El[], find?: string) {
   const gone = expired(page, els);
-  setPageId(id);
+  setPageId(page.id);
   scene.load(gone.length ? els.filter(el => !gone.includes(el)) : els);
   loaded();
   set({
@@ -72,14 +93,9 @@ export async function openPage(id: string, find?: string) {
   titled(page.name);
   lookAway();
   try {
-    localStorage.setItem('canvas-page', id);
+    localStorage.setItem('canvas-page', page.id);
   } catch {}
-  const loading = fetchImages(scene.list());
-  trackVersions(id, !els.length);
-  if (page.room) {
-    await loading;
-    await connect(page);
-  }
+  return fetchImages(scene.list());
 }
 function revealText(find: string) {
   const q = find.toLowerCase(),

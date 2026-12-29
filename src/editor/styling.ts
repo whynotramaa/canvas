@@ -211,9 +211,12 @@ export class Styling {
     this.keep({ font });
     const go = () => this.look(el => ({ fontFamily: fontNumber(font), customData: { ...el.customData, font } }), true);
     go();
-    void document.fonts.load(fontCss(font, 20)).then(l => {
-      if (l.length && this.summary()?.font === font) go();
-    });
+    void document.fonts.load(fontCss(font, 20)).then(
+      l => {
+        if (l.length && this.summary()?.font === font) go();
+      },
+      () => {},
+    );
   }
   cycleFont(group: FontGroup, here: Set<string>) {
     const list = (FONTS[group] as readonly string[]).filter(f => here.has(f)),

@@ -45,12 +45,12 @@ export const plain = (color: string) => {
   return probe.fillStyle as string;
 };
 const channel = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-export function luminance(color: string) {
+function luminance(color: string) {
   const hex = plain(color),
     [r, g, b] = [1, 3, 5].map(i => channel(parseInt(hex.slice(i, i + 2), 16) / 255)) as [number, number, number];
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
-export const contrast = (a: string, b: string) => {
+const contrast = (a: string, b: string) => {
   const [x, y] = [luminance(a) + 0.05, luminance(b) + 0.05];
   return Math.max(x, y) / Math.min(x, y);
 };
@@ -83,7 +83,7 @@ function legible(color: string) {
   }
   return out;
 }
-export const picked = (color: string) =>
+export const stored = (color: string) =>
   theme.dark ? plain(flip(color, l => Math.max(0, Math.min(1, 1 - (l - 0.12) / 0.8)))) : color;
 export function css(color: string) {
   if (!theme.dark) return color;
@@ -104,6 +104,7 @@ export const accent = () => onPage.mark;
 export const faint = () => onPage.soft;
 export const page = () => onPage.page;
 
+export const UI = '"Haffer", "Funnel Sans", system-ui, sans-serif';
 export const FONTS = {
   Handwritten: ['Gaegu', 'Excalifont', 'Patrick Hand', 'Kalam'],
   Sans: ['Haffer', 'Matter', 'Funnel Sans', 'Google Sans Flex'],

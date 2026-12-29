@@ -1,6 +1,6 @@
 import type { Box, Pt } from './types';
 
-export const MIN_ZOOM = 0.02,
+const MIN_ZOOM = 0.02,
   MAX_ZOOM = 20;
 export class View {
   x = 0;

@@ -1,5 +1,5 @@
 import type { Box, Pt } from './types';
-import { contains, extent, grow } from './geom';
+import { contains, extent, grow, pointBox } from './geom';
 
 export type Side = 0 | 1 | 2 | 3;
 export interface Port {
@@ -99,7 +99,7 @@ function gridOf(starts: Port[], ends: Port[], tips: Pt[], boxes: Box[]) {
   const solid = [
     ...own,
     ...boxes.filter(
-      b => crosses([area[0], area[1]], [area[2], area[3]], b) && !free.some(p => contains(b, [...p, ...p] as Box)),
+      b => crosses([area[0], area[1]], [area[2], area[3]], b) && !free.some(p => contains(b, pointBox(p))),
     ),
   ];
   const walls = solid.map(b => grow(b, 6));
@@ -131,6 +131,10 @@ const cellOf = ({ X, Y }: Grid, p: Pt) => Y.indexOf(p[1]) * X.length + X.indexOf
 function stepCost({ cx, cy }: Grid, a: Pt, b: Pt, d: number, k: number) {
   const astray = k % 2 ? Math.abs(b[1] - cy) : Math.abs(b[0] - cx);
   return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + (k === d ? 0 : BEND + Math.min(20, astray * 0.02));
+}
+function arrivalCost(side: Side | null, d: number) {
+  const need = side === null ? d : (side + 2) % 4;
+  return need === d ? 0 : (need + 2) % 4 === d ? BEND * 4 : BEND;
 }
 function search(grid: Grid, starts: Port[], ends: Port[], from: Pt[], to: Pt[]) {
   const { walls, X, Y } = grid,
@@ -164,11 +168,9 @@ function search(grid: Grid, starts: Port[], ends: Port[], from: Pt[], to: Pt[]) 
       y = (n / w) | 0;
     const hit = goals.get(n);
     if (hit !== undefined && !(ends.length > 1 && blocked(to[hit]!))) {
-      const side = ends[hit]!.side,
-        need = side === null ? d : (side + 2) % 4,
-        turn = need === d ? 0 : (need + 2) % 4 === d ? BEND * 4 : BEND;
-      if (g + turn < bestCost) {
-        bestCost = g + turn;
+      const total = g + arrivalCost(ends[hit]!.side, d);
+      if (total < bestCost) {
+        bestCost = total;
         best = s;
         goal = hit;
       }

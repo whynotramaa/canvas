@@ -2,13 +2,13 @@ import type { El, FileData } from './types';
 import { nonce, uid, withIndexes } from './scene';
 import { stroke } from './look';
 
-export interface Doc {
+interface Doc {
   elements: El[];
   files: Record<string, FileData>;
   background: string;
   rest: Record<string, unknown>;
 }
-export const BLANK: Omit<El, 'id' | 'type' | 'seed' | 'versionNonce' | 'updated' | 'index'> = {
+const BLANK = {
   x: 0,
   y: 0,
   width: 0,
@@ -29,7 +29,7 @@ export const BLANK: Omit<El, 'id' | 'type' | 'seed' | 'versionNonce' | 'updated'
   boundElements: null,
   link: null,
   locked: false,
-};
+} satisfies Partial<El>;
 export const create = (type: string, props: Partial<El>): El =>
   ({
     ...BLANK,
@@ -43,8 +43,9 @@ export const create = (type: string, props: Partial<El>): El =>
     ...props,
   }) as El;
 const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
-function clean(raw: any): El | null {
-  if (!raw || typeof raw !== 'object' || typeof raw.type !== 'string' || raw.type === 'selection') return null;
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
+function clean(raw: unknown): El | null {
+  if (!isRecord(raw) || typeof raw.type !== 'string' || raw.type === 'selection') return null;
   const el: El = {
     ...BLANK,
     seed: 1,
@@ -52,6 +53,7 @@ function clean(raw: any): El | null {
     updated: 0,
     index: '',
     ...raw,
+    type: raw.type,
     id: typeof raw.id === 'string' && raw.id ? raw.id : uid(),
   };
   el.x = num(raw.x, 0);
@@ -66,7 +68,7 @@ function clean(raw: any): El | null {
   if (raw.type === 'arrow' || raw.type === 'line' || raw.type === 'freedraw') {
     if (
       !Array.isArray(raw.points) ||
-      !raw.points.every((p: any) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]))
+      !raw.points.every((p: unknown) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]))
     )
       return null;
     if (!raw.points.length) return null;

@@ -70,7 +70,7 @@ interface Wiring {
   font: string;
   shapes: Map<string, El>;
   byId: Map<string, El>;
-  nowhere: Scene;
+  nowhere: Pick<Scene, 'near' | 'get'>;
   texts: El[];
   arrows: El[];
   placed: Pt[][];
@@ -217,7 +217,7 @@ export function build(source: string, font: string, slop: Slop): El[] {
   for (const [id, [x, y]] of at) Object.assign(shapes.get(id)!, { x, y });
   const out = frames(groups, shapes, texts),
     byId = new Map([...shapes.values()].map(el => [el.id, el])),
-    nowhere = { near: () => [...byId.keys()], get: (id: string) => byId.get(id) } as unknown as Scene,
+    nowhere = { near: () => [...byId.keys()], get: (id: string) => byId.get(id) },
     arrows: El[] = [],
     wiring: Wiring = { font, shapes, byId, nowhere, texts, arrows, placed: [] };
   elbowArrows(wiring, directArrows(wiring, edges), direction);

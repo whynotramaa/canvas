@@ -1,9 +1,8 @@
 import type { Box, El, Pt } from '../types';
 import type { View } from '../view';
 import { grow, isLinear, outline, turn } from '../geom';
-import { accent, faint, page, pathOf } from '../look';
+import { accent, faint, page, pathOf, UI } from '../look';
 import { worldPoints } from '../links';
-import { UI } from '../paint';
 import { get } from '../state';
 import { EDGE, frameBox, mids } from './handles';
 import type { Editor } from './editor';

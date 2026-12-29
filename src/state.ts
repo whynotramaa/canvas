@@ -3,7 +3,7 @@ import type { Color, Path, Style, Slop } from './look';
 
 export type Tool =
   'select' | 'hand' | 'rectangle' | 'diamond' | 'ellipse' | 'arrow' | 'line' | 'pencil' | 'text' | 'image' | 'eraser';
-export type Mode = 'page' | 'overview' | 'history' | 'preview';
+type Mode = 'page' | 'overview' | 'history' | 'preview';
 export type Panel =
   'menu' | 'style' | 'font' | 'more' | 'tools' | 'search' | 'keys' | 'share' | 'tags' | 'rename' | 'comment' | 'paper';
 export type Ends = 'none' | 'arrow' | 'both';
@@ -26,7 +26,7 @@ export interface Picked {
   grouped: boolean;
   arrows: boolean;
 }
-export interface State {
+interface State {
   mode: Mode;
   tool: Tool;
   panel: Panel | null;

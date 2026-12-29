@@ -53,7 +53,7 @@ Haffer, Matter, Apple Garamond and Behind The Nineties load from the computer, n
 ## Icons
 
 - An icon is a rounded 1.6px line in one colour, with circular curves and no fill. Never add a second colour, on the active tool either.
-- Undo, menu, chevrons, plus and minus come from Lucide (`lucide-static`, ISC). The rest are drawn for Canvas. Copy the SVG into the source, so no icon package loads.
+- Undo, menu, chevrons, plus and minus come from Lucide (ISC). The rest are drawn for Canvas. Copy the SVG into the source, so no icon package loads.
 - Icons are drawn on a 24px grid with round corners and ends, and shown at 20px.
 - One icon has one meaning. Never use a sparkles icon.
 - Toolbar buttons show the icon with its key below it. The tooltip gives the name.

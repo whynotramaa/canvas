@@ -39,12 +39,19 @@ function unitsOf(scene: Scene, ids: Set<string>) {
         !(el.frameId && (!ids.size || ids.has(el.frameId))),
     );
   const units = new Map<string, Unit>(),
-    home = new Map<string, string>();
+    home = new Map<string, string>(),
+    framed = new Map<string, El[]>();
+  for (const k of scene.list())
+    if (k.frameId && !k.containerId) {
+      const list = framed.get(k.frameId);
+      if (list) list.push(k);
+      else framed.set(k.frameId, [k]);
+    }
   for (const el of chosen) {
     if (isLinear(el) && (el.startBinding || el.endBinding)) continue;
     const key = el.groupIds.at(-1) ?? el.id,
       u = units.get(key),
-      kids = el.type === 'frame' ? scene.list().filter(k => k.frameId === el.id && !k.containerId) : [];
+      kids = el.type === 'frame' ? (framed.get(el.id) ?? []) : [];
     if (u) u.els.push(el, ...kids);
     else units.set(key, { id: key, els: [el, ...kids], box: [0, 0, 0, 0] });
     for (const e of [el, ...kids]) home.set(e.id, key);

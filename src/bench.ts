@@ -1,5 +1,7 @@
 import type { El, Pt } from './types';
-import { renderer, scene, view } from './app/world';
+import { undo } from './app/navigate';
+import { editor, renderer, scene, view } from './app/world';
+import { remove } from './editor/arrange';
 import { create } from './files';
 import { COLORS, fill, fontNumber, stroke } from './look';
 import { bump } from './scene';
@@ -52,6 +54,19 @@ export function board(count: number): El[] {
     return create(type, { ...base, width: 150, height: 90 });
   });
 }
+const at = (list: number[], q: number) =>
+  +[...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * q))]!.toFixed(1);
+async function removeAll() {
+  view.set(9000, 5000, 1);
+  scene.select([...scene.order]);
+  await next();
+  const started = performance.now();
+  remove(editor);
+  await next();
+  undo();
+  await next();
+  return +(performance.now() - started).toFixed(1);
+}
 export async function bench() {
   scene.load(board(10000));
   set({ empty: false, name: 'Benchmark' });
@@ -80,8 +95,6 @@ export async function bench() {
       last = now;
     }
     renderer.onFrame = () => {};
-    const at = (list: number[], q: number) =>
-      +[...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * q))]!.toFixed(1);
     result[name] = { median: at(gaps, 0.5), p95: at(gaps, 0.95), worst: at(gaps, 1), work95: at(work, 0.95) };
     const r = result[name]!;
     rows.push(`${name}: median ${r.median} ms, 95th ${r.p95} ms, worst ${r.worst} ms, script 95th ${r.work95} ms`);
@@ -105,6 +118,9 @@ export async function bench() {
   await next();
   await test('Pan, whole board', 120, i => view.pan(Math.cos(i / 20) * 16, Math.sin(i / 20) * 12));
   await test('Drag, whole board', 120, i => scene.update([bump(scene.get(el.id)!, { x: el.x + i * 20 })]));
+  const removal = await removeAll();
+  rows.push(`Delete, whole board: ${removal} ms with undo`);
+  (window as any).removal = removal;
   (window as any).result = result;
   const out = document.createElement('pre');
   out.className = 'card bench';

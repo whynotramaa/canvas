@@ -76,7 +76,7 @@ const tx = async (names: Name | Name[], mode: IDBTransactionMode = 'readonly') =
 };
 const span = (id: string) => IDBKeyRange.bound([id], [id, []]);
 const channel = new BroadcastChannel('canvas');
-export type News = { page: string; els?: El[]; meta?: Page };
+type News = { page: string; els?: El[]; meta?: Page };
 export const listen = (hear: (news: News) => void) => {
   channel.onmessage = e => hear(e.data);
 };

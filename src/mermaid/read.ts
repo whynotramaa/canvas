@@ -94,20 +94,20 @@ class Line {
   }
 }
 
+const LABELLED_LINK =
+  /^(?<start>[<ox]?)(?<bar>--+|==+|-\.+-?)(?:(?=[^->=.\s|xo&])|\s+(?=[^-=>.|\s]))(?<label>.+?)\s*(?:--+|==+|\.+-)(?<end>[>xo]?)(?=\s|$|\w)/;
+const LINK = /^(?<start>[<ox]?)(?<bar>--+|==+|-\.+-|~~~+)(?<end>[>xo]?)(?:\|(?<label>[^|]*)\|)?/;
 function readChain(line: Line, edges: Edge[]) {
   let from = line.list();
   while (from.length && line.i < line.text.length) {
     line.skip();
-    const m = line.text
-      .slice(line.i)
-      .match(
-        /^([<ox]?)(--+|==+|-\.+-?)(?:(?=[^->=.\s|xo&])|\s+(?=[^-=>.|\s]))(.+?)\s*(--+|==+|\.+-)([>xo]?)(?=\s|$|\w)|^([<ox]?)(--+|==+|-\.+-|~~~+)([>xo]?)(?:\|([^|]*)\|)?/,
-      );
+    const rest = line.text.slice(line.i),
+      long = rest.match(LABELLED_LINK),
+      m = long ?? rest.match(LINK);
     if (!m) break;
-    const long = m[2] !== undefined,
-      bar = long ? m[2]! : m[7]!;
+    const { start = '', bar = '', end = '', label: inline = '' } = m.groups!;
     line.i += m[0].length;
-    let label = long ? m[3]! : (m[9] ?? '');
+    let label = inline;
     if (long) {
       const tail = line.text.slice(line.i).match(/^\|([^|]*)\|/);
       if (tail) {
@@ -125,8 +125,8 @@ function readChain(line: Line, edges: Edge[]) {
             label: plain(label),
             dashed: bar.includes('.'),
             bold: bar.startsWith('='),
-            start: !!(long ? m[1] : m[6]),
-            end: !!(long ? m[5] : m[8]),
+            start: !!start,
+            end: !!end,
           });
     from = to;
   }

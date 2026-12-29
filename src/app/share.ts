@@ -1,6 +1,5 @@
 import type { El } from '../types';
-import { COLORS, swatch, theme, type Color } from '../look';
-import { UI } from '../paint';
+import { COLORS, swatch, theme, UI, type Color } from '../look';
 import * as store from '../store';
 import type { Page } from '../store';
 import type { Hooks, Message, Meta } from '../sync';

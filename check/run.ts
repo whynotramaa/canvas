@@ -174,7 +174,10 @@ try {
       console.log(
         `      ${name}: frame median ${v.median}, 95th ${v.p95}, worst ${v.worst}, script 95th ${v.work95} ms`,
       );
+    const removal = await p.run<number>('window.removal');
+    console.log(`      Delete, whole board: ${removal} ms with undo`);
     deepStrictEqual(p.problems, []);
+    ok(removal <= 500, `Deleting the whole board took ${removal} ms`);
     const slow = Object.entries(r).filter(([, v]) => v.work95 > 16);
     if (slow.length) throw new Error('Over 16 ms of script: ' + slow.map(s => s[0]).join(', '));
   });

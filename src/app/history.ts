@@ -17,6 +17,7 @@ import {
   view,
   when,
   world,
+  visit,
 } from './world';
 import { fetchImages } from './media';
 import { flush, keepVersion } from './saving';
@@ -26,11 +27,18 @@ import { openPage } from './pages';
 export const snaps = () => [{ id: 'now', elements: scene.list(), background: current().background }, ...world.versions];
 export async function versions() {
   if (get().mode !== 'page') return;
+  const id = pageId,
+    at = visit,
+    movedOn = () => at !== visit || id !== pageId || get().mode !== 'page';
   leaveThumb();
   await flush();
-  world.versions = await store.versions(pageId);
-  await fetchImages(world.versions.flatMap(v => v.elements));
-  if (!world.versions.length) {
+  const found = await store.versions(id);
+  await fetchImages(found.flatMap(v => v.elements));
+  if (movedOn()) return;
+  editor.stop();
+  editor.text.finish();
+  world.versions = found;
+  if (!found.length) {
     say('No older versions yet. Canvas keeps one every 10 minutes while you draw.');
     return;
   }
@@ -72,9 +80,13 @@ export function preview(id: string) {
 export async function restore() {
   const v = world.previewed;
   if (!v) return;
+  const id = pageId,
+    at = visit;
   await keepVersion(current(), scene.list());
+  if (at !== visit || id !== pageId || world.previewed !== v) return;
   const keep = new Set(v.elements.map(el => el.id));
-  await openPage(pageId);
+  await openPage(id);
+  if (id !== pageId || get().mode !== 'page') return;
   scene.begin();
   scene.update([
     ...scene

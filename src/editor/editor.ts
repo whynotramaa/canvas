@@ -2,7 +2,7 @@ import type { Box, El, Pt } from '../types';
 import type { Scene } from '../scene';
 import type { View } from '../view';
 import type { Renderer } from '../render';
-import { center, grow, inside, touches } from '../geom';
+import { center, grow, inside, pointBox, touches } from '../geom';
 import { target } from '../links';
 import { get, set, type Tool } from '../state';
 import { drawing, erasing, joining, shaping } from './draw';
@@ -252,7 +252,7 @@ export class Editor {
   }
   hit(p: Pt, solid = false): El | undefined {
     const reach = 7 / this.view.z,
-      ids = this.scene.near(grow([p[0], p[1], p[0], p[1]], reach + 6));
+      ids = this.scene.near(grow(pointBox(p), reach + 6));
     for (let i = ids.length - 1; i >= 0; i--) {
       const el = this.scene.get(ids[i]!)!;
       if (el.locked || el.type === 'comment' || !touches(el, p, reach, solid)) continue;

@@ -4,7 +4,7 @@ import { current, editor, run } from '../app/world';
 import { cap } from '../commands';
 import { WIDTHS } from '../editor/styling';
 import { COLORS, css, fill, FONTS, fontsHere, fontStack, groupOf, GROUPS } from '../look';
-import { picked as stored, plain, weightOf, type FontGroup } from '../look';
+import { stored, plain, weightOf, type FontGroup } from '../look';
 import { use } from '../state';
 import { SIZES } from '../text';
 import { ENDS, FILLS, PATHS, SLOPS, STYLES, WIDE } from './glyphs';
@@ -75,7 +75,7 @@ export function StyleCard() {
     <Card name={p.kind === 'line' ? 'Line style' : 'Shape style'} cls="pop">
       {p.fillable && <Backs value={p.back} none={['transparent', 'No fill']} pick={c => style.setBack(c)} />}
       {p.shaped && (
-        <Row name="Pattern" list={FILLS} value={p.fill === 'none' ? null! : p.fill} pick={v => style.setFill(v)} />
+        <Row name="Pattern" list={FILLS} value={p.fill === 'none' ? null : p.fill} pick={v => style.setFill(v)} />
       )}
       {(p.shaped || p.kind === 'line' || p.arrows) && (
         <>

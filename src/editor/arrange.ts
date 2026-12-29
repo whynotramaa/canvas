@@ -1,5 +1,5 @@
 import { generateKeyBetween } from 'fractional-indexing';
-import type { El, Pt } from '../types';
+import type { Box, El, Pt } from '../types';
 import { uid } from '../scene';
 import { bounds, contains, isLinear, isShape, overlaps, union } from '../geom';
 import { copyOf, create } from '../files';
@@ -85,12 +85,12 @@ export function insert(ed: Editor) {
     a = ed.view.area(),
     p: Pt = [(a[0] + a[2]) / 2, (a[1] + a[3]) / 2];
   if (!['rectangle', 'diamond', 'ellipse', 'arrow', 'line', 'text'].includes(type)) return false;
-  while (
-    ed.scene
-      .list()
-      .some(el => el.type !== 'frame' && overlaps(bounds(el), [p[0] - 90, p[1] - 65, p[0] + 90, p[1] + 65]))
-  )
-    p[0] += 40;
+  const taken = (box: Box) =>
+    ed.scene.near(box).some(id => {
+      const el = ed.scene.get(id)!;
+      return el.type !== 'frame' && overlaps(bounds(el), box);
+    });
+  while (taken([p[0] - 90, p[1] - 65, p[0] + 90, p[1] + 65])) p[0] += 40;
   if (type === 'text') {
     ed.text.writeAt(p);
     return true;
@@ -191,7 +191,7 @@ function joiner(ed: Editor, from: El, to: El, [dx, dy]: Pt, index: string): El {
       endArrowhead: 'arrow',
       elbowed: bent,
       roundness: null,
-      strokeColor: style.color === 'ink' ? stroke('ink') : stroke(style.color),
+      strokeColor: stroke(style.color),
       index,
       startBinding: { ...bindTo(from, [0, 0]), fixedPoint: bent ? side(dx, dy) : [0.5, 0.5] },
       endBinding: { ...bindTo(to, [0, 0]), fixedPoint: bent ? side(-dx, -dy) : [0.5, 0.5] },

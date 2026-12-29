@@ -33,6 +33,8 @@ export let pageId = '';
 export function setPageId(id: string) {
   pageId = id;
 }
+export let visit = 0;
+export const arrive = () => ++visit;
 export const world: World = {
   link: null,
   wallSpot: null,
@@ -51,16 +53,12 @@ export const cardId = (page: string) => 'card-' + page;
 export const current = () => pages.get(pageId)!;
 export const live = () => [...pages.values()].filter(p => !p.deleted);
 export const tags = () => [...new Set(live().flatMap(p => p.tags))].sort((a, b) => a.localeCompare(b));
-export const when = (at: number) => {
-  const old = new Date(at).getFullYear() !== new Date().getFullYear();
-  return new Intl.DateTimeFormat(undefined, {
-    ...(old ? { year: 'numeric' } : { weekday: 'short' }),
-    day: 'numeric',
-    month: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(at);
-};
+const dated = (extra: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(undefined, { ...extra, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const thisYear = dated({ weekday: 'short' }),
+  earlier = dated({ year: 'numeric' });
+export const when = (at: number) =>
+  (new Date(at).getFullYear() === new Date().getFullYear() ? thisYear : earlier).format(at);
 export const env: Env = {
   get: id => shown.get(id),
   image: id => images.get(id),

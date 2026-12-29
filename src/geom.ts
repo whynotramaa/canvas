@@ -43,7 +43,7 @@ export const overlaps = (a: Box, b: Box) => a[0] <= b[2] && a[2] >= b[0] && a[1]
 export const contains = (a: Box, b: Box) => a[0] <= b[0] && a[1] <= b[1] && a[2] >= b[2] && a[3] >= b[3];
 export const grow = (b: Box, n: number): Box => [b[0] - n, b[1] - n, b[2] + n, b[3] + n];
 
-export function smooth(points: Pt[], steps = 14): Pt[] {
+function smooth(points: Pt[], steps = 14): Pt[] {
   if (points.length < 3) return points;
   const out: Pt[] = [points[0]!];
   for (let i = 0; i < points.length - 1; i++) {
@@ -132,7 +132,7 @@ export function outline(el: El): Pt[] {
   const c = center(el);
   return corners(el).map(p => turn([p[0] + el.x, p[1] + el.y], c, el.angle));
 }
-export function toSegment(p: Pt, a: Pt, b: Pt) {
+function toSegment(p: Pt, a: Pt, b: Pt) {
   const dx = b[0] - a[0],
     dy = b[1] - a[1],
     l = dx * dx + dy * dy;
@@ -179,3 +179,4 @@ export function midpoint(points: Pt[]): Pt {
   return points[0] ?? [0, 0];
 }
 export const asBox = (b: Box) => ({ x: b[0], y: b[1], width: b[2] - b[0], height: b[3] - b[1] });
+export const pointBox = ([x, y]: Pt): Box => [x, y, x, y];

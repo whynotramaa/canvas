@@ -102,8 +102,8 @@ test('shared messages open only with the right key and room', async () => {
   let got = null;
   for (const p of [...parts].reverse()) got = (await open(p)) ?? got;
   expect(got).toEqual({ els });
-  expect(opener(key, 'room-two')(parts[0]!)).rejects.toThrow();
-  expect(opener(await keyFrom(secret()), 'room-one')(parts[0]!)).rejects.toThrow();
+  await expect(opener(key, 'room-two')(parts[0]!)).rejects.toThrow();
+  await expect(opener(await keyFrom(secret()), 'room-one')(parts[0]!)).rejects.toThrow();
 });
 
 class Socket {
@@ -125,10 +125,9 @@ class Socket {
     this.onmessage({ data: data.buffer });
   }
 }
-async function room(take: (m: Message) => void = () => {}) {
+async function room(take: (m: Message) => void = () => {}, raw = secret()) {
   globalThis.WebSocket = Socket as unknown as typeof WebSocket;
-  const raw = secret(),
-    log: string[] = [],
+  const log: string[] = [],
     hooks: Hooks = {
       take,
       peer: () => {},
@@ -163,6 +162,17 @@ test('one unreadable entry in a readable room does not lock anyone out', async (
   await settle();
   expect(log).toEqual(['joining', 'fail false', 'on']);
   expect(socket.sent.length).toBe(1);
+});
+test('a key that cannot be used is reported and nothing is sent', async () => {
+  for (const bad of ['not a key', 'c2hvcnQ']) {
+    const { link, socket, log } = await room(undefined, bad);
+    await settle();
+    socket.deliver(3);
+    await settle();
+    link.send({ els: [el('mine', 2)] });
+    expect(log).toEqual(['joining', 'fail true']);
+    expect(socket.sent).toEqual([]);
+  }
 });
 test('a message that fails is reported once and does not stop later ones', async () => {
   const taken: string[] = [],

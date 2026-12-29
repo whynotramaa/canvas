@@ -21,7 +21,7 @@ interface Job {
   ids: string[] | null;
   i: number;
 }
-export interface Ghost {
+interface Ghost {
   paths: [Path2D, string][];
   dx: number;
   dy: number;

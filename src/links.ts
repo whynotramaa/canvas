@@ -8,7 +8,7 @@ import { needed, room, settle } from './text';
 export const GAP = 8;
 const at = (el: El, [u, v]: Pt): Pt => turn([el.x + el.width * u, el.y + el.height * v], center(el), el.angle);
 const near = (n: number) => n > 0.2 && n < 0.8;
-export const isAuto = (p: Pt | null | undefined) => !p || (near(p[0]) && near(p[1]));
+const isAuto = (p: Pt | null | undefined) => !p || (near(p[0]) && near(p[1]));
 export function bindTo(el: El, p: Pt): Binding {
   const q = turn(p, center(el), -el.angle),
     u = (q[0] - el.x) / (el.width || 1),
@@ -120,7 +120,7 @@ export function worldPoints(el: El): Pt[] {
   const c = center(el);
   return (el.points ?? []).map(p => turn([p[0] + el.x, p[1] + el.y], c, el.angle));
 }
-export function reroute(scene: Scene, arrow: El): Partial<El> | null {
+export function reroute(scene: Pick<Scene, 'near' | 'get'>, arrow: El): Partial<El> | null {
   const a = arrow.startBinding ? scene.get(arrow.startBinding.elementId) : undefined,
     b = arrow.endBinding ? scene.get(arrow.endBinding.elementId) : undefined;
   const pts = worldPoints(arrow);

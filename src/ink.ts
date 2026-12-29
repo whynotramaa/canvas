@@ -48,7 +48,7 @@ function rounded(points: Pt[], radius: number): Pt[] {
   }
   return out;
 }
-export function silhouette(el: El): Pt[] {
+function silhouette(el: El): Pt[] {
   if (el.points) return trace(el);
   const c = corners(el),
     short = Math.min(el.width, el.height);

@@ -2,7 +2,8 @@ import type { Box, El, Pt } from '../types';
 import type { View } from '../view';
 import { bounds, overlaps } from '../geom';
 import { create } from '../files';
-import { clip, UI } from '../paint';
+import { clip } from '../paint';
+import { UI } from '../look';
 import type { Page } from '../store';
 import { get, set } from '../state';
 import {
@@ -25,6 +26,8 @@ import {
   wallView,
   world,
   type Spot,
+  arrive,
+  visit,
 } from './world';
 import { flush } from './saving';
 import { leaveThumb, loadThumbs } from './thumbs';
@@ -33,6 +36,7 @@ import { preview } from './history';
 
 export async function overview() {
   if (get().mode === 'overview') return leave();
+  const mine = arrive();
   editor.stop();
   editor.text.finish();
   editor.pick('select');
@@ -40,6 +44,9 @@ export async function overview() {
   if (from === 'page') {
     leaveThumb();
     await flush();
+    if (mine !== visit) return;
+    editor.stop();
+    editor.text.finish();
   }
   set({ mode: 'overview', panel: null, tag: null, name: 'Pages', thread: null, note: null });
   const small = editor.narrow();
@@ -49,7 +56,7 @@ export async function overview() {
   show(cards, camera);
   cards.select([cardId(pageId)]);
   const card = cards.get(cardId(pageId)),
-    goal: Spot = small ? [0, -74, 1] : (world.wallSpot ?? fitted(wall, wallView));
+    goal: Spot = small ? [0, -74, 1] : [...(world.wallSpot ?? fitted(wall, wallView))];
   if (!small && card) {
     const seen: Box = [goal[0], goal[1], goal[0] + camera.w / goal[2], goal[1] + camera.h / goal[2]];
     if (!overlaps(bounds(card), seen)) goal.splice(0, 3, ...camera.around(bounds(card), goal[2]));
