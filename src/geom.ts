@@ -178,3 +178,4 @@ export function midpoint(points: Pt[]): Pt {
   }
   return points[0] ?? [0, 0];
 }
+export const asBox = (b: Box) => ({ x: b[0], y: b[1], width: b[2] - b[0], height: b[3] - b[1] });

@@ -1,0 +1,137 @@
+@media (hover: hover) {
+  .b:not(.on):not(:disabled):hover,
+  button.name:hover,
+  .o:hover,
+  .f:hover,
+  .item:hover,
+  .plain:hover,
+  .c:hover {
+    background: var(--hover);
+  }
+}
+@media (max-width: 720px) {
+  .b,
+  .name {
+    height: 40px;
+    min-width: 40px;
+  }
+  .name {
+    min-width: 0;
+  }
+  .strip {
+    height: 64px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .wide {
+    display: none !important;
+  }
+  .phone.b {
+    display: inline-flex !important;
+  }
+  .phone.pair {
+    display: flex !important;
+  }
+  span.phone {
+    display: inline !important;
+  }
+  .pair {
+    margin-inline: -3px;
+  }
+  .name {
+    padding: 0 8px 0 6px;
+    gap: 6px;
+  }
+  .strip .share {
+    padding: 0 18px;
+  }
+  .dock {
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    transform: none;
+    align-items: stretch;
+  }
+  .dock .tray {
+    justify-content: space-between;
+  }
+  .pop {
+    width: auto;
+  }
+  .pop.at-menu {
+    width: min(366px, calc(100vw - 16px));
+  }
+  .dock .props:not(:has(.cols)) {
+    justify-content: center;
+  }
+  .dock .b {
+    min-width: 44px;
+    height: 44px;
+  }
+  .c {
+    width: 28px;
+    height: 44px;
+  }
+  .cols {
+    padding: 0;
+  }
+  .dock .lab {
+    padding: 0 6px;
+  }
+  .o,
+  .item {
+    min-height: 44px;
+  }
+  .at-dock {
+    align-self: stretch;
+  }
+  .at-menu {
+    top: 64px;
+    left: 8px;
+    max-height: calc(100dvh - 80px);
+  }
+  .at-share {
+    top: 64px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+  }
+  .menu {
+    top: 8px;
+    max-height: calc(100dvh - 16px);
+  }
+  input {
+    font-size: 16px;
+  }
+  .kg {
+    columns: 1;
+  }
+  .keys {
+    padding: 0 16px 20px;
+  }
+  .note {
+    top: 68px;
+  }
+}
+@media (max-width: 360px) {
+  .name .i {
+    display: none;
+  }
+  .dock .b {
+    min-width: 40px;
+  }
+  .dock .props {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .props > .sep {
+    display: none;
+  }
+  .props .cols {
+    width: 100%;
+    justify-content: center;
+  }
+  .dock .at-dock {
+    max-height: calc(100dvh - 230px);
+  }
+}

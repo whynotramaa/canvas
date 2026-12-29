@@ -120,81 +120,87 @@ export function labelOf(el: El, env: Env) {
         if (t && !t.isDeleted && t.containerId === el.id && t.originalText !== '') return t;
       }
 }
+function drawSpeck(ctx: CanvasRenderingContext2D, el: El, k: number, ox: number, oy: number) {
+  ctx.setTransform(k, 0, 0, k, (el.x - ox) * k, (el.y - oy) * k);
+  ctx.fillStyle = css(el.type === 'text' || el.backgroundColor === 'transparent' ? el.strokeColor : el.backgroundColor);
+  ctx.globalAlpha *= 0.5;
+  ctx.fillRect(0, 0, el.width, el.height);
+}
+function clipToFrame(ctx: CanvasRenderingContext2D, frame: El, k: number, ox: number, oy: number) {
+  ctx.save();
+  ctx.setTransform(k, 0, 0, k, (frame.x - ox) * k, (frame.y - oy) * k);
+  ctx.beginPath();
+  ctx.roundRect(0, 0, frame.width, frame.height, 8);
+  ctx.clip();
+}
+function clipOutLabel(ctx: CanvasRenderingContext2D, el: El, label: El, k: number, ox: number, oy: number) {
+  ctx.save();
+  ctx.setTransform(k, 0, 0, k, -ox * k, -oy * k);
+  ctx.beginPath();
+  ctx.rect(el.x - 1e5, el.y - 1e5, 2e5, 2e5);
+  ctx.rect(label.x - 6, label.y - 1, label.width + 12, label.height + 2);
+  ctx.clip('evenodd');
+}
+function drawFrame(ctx: CanvasRenderingContext2D, el: El, k: number) {
+  const { width: w, height: h } = el;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, w, h, 8);
+  if (el.backgroundColor !== 'transparent') {
+    ctx.fillStyle = css(el.backgroundColor);
+    ctx.fill();
+  }
+  ctx.lineWidth = 1 / Math.min(1, k);
+  ctx.strokeStyle = line();
+  ctx.stroke();
+  const size = Math.min(22, 13 / Math.min(1, k));
+  if (size * k > 4) {
+    ctx.font = `500 ${size}px ${UI}`;
+    ctx.fillStyle = faint();
+    ctx.fillText(
+      clip(el.name || 'Frame', w, t => ctx.measureText(t).width),
+      0,
+      -size * 0.55,
+    );
+  }
+}
+function drawInk(ctx: CanvasRenderingContext2D, el: El, k: number) {
+  ctx.lineCap = ctx.lineJoin = 'round';
+  const alpha = ctx.globalAlpha,
+    stroke = css(el.strokeColor),
+    back = css(el.backgroundColor),
+    fine = k * (0.4 + el.strokeWidth * 0.3) > 0.55 && Math.max(el.width, el.height) * k > 26;
+  for (const { path, back: b, width, alpha: a, dash } of layers(el, fine)) {
+    ctx.globalAlpha = alpha * a;
+    if (!width) {
+      ctx.fillStyle = b ? back : stroke;
+      ctx.fill(path);
+      continue;
+    }
+    ctx.strokeStyle = b ? back : stroke;
+    ctx.lineWidth = Math.max(width, 0.7 / k);
+    if (dash) ctx.setLineDash(dash);
+    ctx.stroke(path);
+    if (dash) ctx.setLineDash([]);
+  }
+}
 export function paint(ctx: CanvasRenderingContext2D, el: El, k: number, ox: number, oy: number, env: Env) {
   if (el.type === 'comment') return;
-  const { width: w, height: h } = el;
   ctx.globalAlpha = el.opacity / 100;
-  if (Math.max(w, h) * k < 8 && el.type !== 'image') {
-    ctx.setTransform(k, 0, 0, k, (el.x - ox) * k, (el.y - oy) * k);
-    ctx.fillStyle = css(
-      el.type === 'text' || el.backgroundColor === 'transparent' ? el.strokeColor : el.backgroundColor,
-    );
-    ctx.globalAlpha *= 0.5;
-    ctx.fillRect(0, 0, w, h);
+  if (Math.max(el.width, el.height) * k < 8 && el.type !== 'image') {
+    drawSpeck(ctx, el, k, ox, oy);
     return;
   }
   const frame = el.frameId ? env.get(el.frameId) : undefined;
-  if (frame) {
-    ctx.save();
-    ctx.setTransform(k, 0, 0, k, (frame.x - ox) * k, (frame.y - oy) * k);
-    ctx.beginPath();
-    ctx.roundRect(0, 0, frame.width, frame.height, 8);
-    ctx.clip();
-  }
+  if (frame) clipToFrame(ctx, frame, k, ox, oy);
   const label = labelOf(el, env);
-  if (label) {
-    ctx.save();
-    ctx.setTransform(k, 0, 0, k, -ox * k, -oy * k);
-    ctx.beginPath();
-    ctx.rect(el.x - 1e5, el.y - 1e5, 2e5, 2e5);
-    ctx.rect(label.x - 6, label.y - 1, label.width + 12, label.height + 2);
-    ctx.clip('evenodd');
-  }
+  if (label) clipOutLabel(ctx, el, label, k, ox, oy);
   place(ctx, el, k, ox, oy);
   if (el.type === 'text') drawText(ctx, el, k, env);
   else if (el.type === 'image') {
     if (el.customData?.page || el.customData?.snap) drawCard(ctx, el, env, k);
     else drawImage(ctx, el, env);
-  } else if (el.type === 'frame' || el.type === 'magicframe') {
-    ctx.beginPath();
-    ctx.roundRect(0, 0, w, h, 8);
-    if (el.backgroundColor !== 'transparent') {
-      ctx.fillStyle = css(el.backgroundColor);
-      ctx.fill();
-    }
-    ctx.lineWidth = 1 / Math.min(1, k);
-    ctx.strokeStyle = line();
-    ctx.stroke();
-    const size = Math.min(22, 13 / Math.min(1, k));
-    if (size * k > 4) {
-      ctx.font = `500 ${size}px ${UI}`;
-      ctx.fillStyle = faint();
-      ctx.fillText(
-        clip(el.name || 'Frame', w, t => ctx.measureText(t).width),
-        0,
-        -size * 0.55,
-      );
-    }
-  } else {
-    ctx.lineCap = ctx.lineJoin = 'round';
-    const alpha = ctx.globalAlpha,
-      stroke = css(el.strokeColor),
-      back = css(el.backgroundColor),
-      fine = k * (0.4 + el.strokeWidth * 0.3) > 0.55 && Math.max(w, h) * k > 26;
-    for (const { path, back: b, width, alpha: a, dash } of layers(el, fine)) {
-      ctx.globalAlpha = alpha * a;
-      if (!width) {
-        ctx.fillStyle = b ? back : stroke;
-        ctx.fill(path);
-        continue;
-      }
-      ctx.strokeStyle = b ? back : stroke;
-      ctx.lineWidth = Math.max(width, 0.7 / k);
-      if (dash) ctx.setLineDash(dash);
-      ctx.stroke(path);
-      if (dash) ctx.setLineDash([]);
-    }
-  }
+  } else if (el.type === 'frame' || el.type === 'magicframe') drawFrame(ctx, el, k);
+  else drawInk(ctx, el, k);
   if (label) ctx.restore();
   if (frame) ctx.restore();
 }

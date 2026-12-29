@@ -1,5 +1,5 @@
 import type { El, Pt } from './types';
-import { debug } from './app';
+import { renderer, scene, view } from './app/world';
 import { create } from './files';
 import { COLORS, fill, fontNumber, stroke } from './look';
 import { bump } from './scene';
@@ -53,7 +53,6 @@ export function board(count: number): El[] {
   });
 }
 export async function bench() {
-  const { scene, view, renderer } = debug;
   scene.load(board(10000));
   set({ empty: false, name: 'Benchmark' });
   view.set(9000, 5000, 1);

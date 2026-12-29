@@ -1,0 +1,99 @@
+.ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.ui > *,
+.dock > * {
+  pointer-events: auto;
+}
+.dock,
+.strip,
+.note,
+.blank {
+  pointer-events: none !important;
+}
+.strip > *,
+.note > * {
+  pointer-events: auto;
+}
+.strip > .grow {
+  pointer-events: none;
+}
+.i {
+  width: 20px;
+  height: 20px;
+  display: block;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.b {
+  position: relative;
+  min-width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  flex: none;
+  white-space: nowrap;
+}
+.b.on,
+.share {
+  background: var(--solid);
+  color: var(--on-solid);
+}
+.b.open:not(.on) {
+  background: var(--hover);
+}
+.b:disabled {
+  cursor: default;
+}
+.b:disabled .i {
+  opacity: 0.35;
+}
+.b.text,
+.b.lab {
+  padding: 0 12px;
+}
+.b.tagged {
+  font-weight: 400;
+  color: var(--muted);
+  margin-left: -8px;
+  max-width: 160px;
+}
+.g {
+  max-width: 100%;
+  width: 56px;
+  height: 24px;
+  display: block;
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.near {
+  min-width: 34px;
+}
+.zoom {
+  min-width: 52px;
+  font-variant-numeric: tabular-nums;
+}
+.share {
+  position: relative;
+  height: 48px;
+  padding: 0 22px;
+  border-radius: 24px;
+  font-weight: 500;
+  flex: none;
+}
+.share:disabled,
+.acts [aria-disabled='true'] {
+  opacity: 0.35;
+  cursor: default;
+}
