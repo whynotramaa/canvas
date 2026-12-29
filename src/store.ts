@@ -29,9 +29,7 @@ export interface Version {
 }
 type Name = 'pages' | 'elements' | 'files' | 'thumbnails' | 'versions';
 const DAY = 864e5,
-  KEPT = 40,
-  ALWAYS = 5,
-  HELD = 200_000;
+  KEPT = 40;
 const wait = <T>(q: IDBRequest<T>) =>
   new Promise<T>((ok, no) => {
     q.onsuccess = () => ok(q.result);
@@ -127,32 +125,14 @@ export async function saveThumb(key: string, at: number, blob: Blob) {
 }
 export const version = async (id: string) =>
   wait((await tx('versions')).objectStore('versions').get(id) as IDBRequest<Version | undefined>);
-const sizes = new Map<string, number>();
-function withinBudget<T extends { size: number }>(newest: T[]) {
-  let held = 0;
-  return newest.slice(0, KEPT).filter((v, i) => {
-    const fits = i < ALWAYS || held + v.size <= HELD;
-    if (fits) held += v.size;
-    return fits;
-  });
-}
 export async function saveVersion(v: Version) {
   const transaction = await tx('versions', 'readwrite'),
     store = transaction.objectStore('versions'),
-    ids = (await wait(store.index('page').getAllKeys(v.page))).map(String);
-  sizes.set(v.id, v.elements.length);
-  store.put(v);
-  for (const id of ids)
-    if (!sizes.has(id)) sizes.set(id, (await wait(store.get(id) as IDBRequest<Version>)).elements.length);
-  const all = [...new Set([...ids, v.id])]
-      .map(id => ({ id, at: Number(id.slice(v.page.length + 1)), size: sizes.get(id)! }))
-      .sort((a, b) => b.at - a.at),
-    kept = new Set(withinBudget(all).map(k => k.id));
-  for (const { id } of all)
-    if (!kept.has(id)) {
-      store.delete(id);
-      sizes.delete(id);
-    }
+    keys = store.index('page').getAllKeys(v.page);
+  keys.onsuccess = () => {
+    for (const key of keys.result.sort().slice(0, Math.max(0, keys.result.length - KEPT + 1))) store.delete(key);
+    store.put(v);
+  };
   await done(transaction);
 }
 const each = <T>(walk: IDBRequest<IDBCursorWithValue | null>, visit: (value: T, at: IDBCursorWithValue) => void) =>
