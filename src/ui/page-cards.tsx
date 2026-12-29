@@ -50,9 +50,9 @@ export function Rename() {
 export function Tags() {
   use(s => s.epoch);
   const list = targets(),
-    [q, setQ] = useState(''),
-    t = tidyTag(q),
-    all = tags().filter(x => x.includes(t));
+    [query, setQ] = useState(''),
+    tag = tidyTag(query),
+    all = tags().filter(x => x.includes(tag));
   if (!list.length) return null;
   const flip = (tag: string) => {
     run(() => toggleTag(list, tag));
@@ -63,13 +63,13 @@ export function Tags() {
       <input
         aria-label="Tag"
         placeholder="Type a tag"
-        value={q}
+        value={query}
         maxLength={40}
         onChange={e => setQ(e.target.value)}
         onKeyDown={e => {
-          if (e.key === 'Enter' && t) {
+          if (e.key === 'Enter' && tag) {
             e.preventDefault();
-            flip(t);
+            flip(tag);
           }
         }}
       />
@@ -82,9 +82,9 @@ export function Tags() {
           </button>
         );
       })}
-      {t && !all.includes(t) && (
-        <button className="item" onClick={() => flip(t)}>
-          <span>Add #{t}</span>
+      {tag && !all.includes(tag) && (
+        <button className="item" onClick={() => flip(tag)}>
+          <span>Add #{tag}</span>
         </button>
       )}
     </Card>
@@ -95,10 +95,10 @@ export function Thread() {
   const id = use(s => s.thread),
     el = id ? thread(id) : null,
     [x, y] = pinSpot(),
-    [q, setQ] = useState('');
+    [draft, setQ] = useState('');
   const send = () => {
-    if (q.trim()) {
-      reply(q);
+    if (draft.trim()) {
+      reply(draft);
       setQ('');
     }
   };
@@ -124,7 +124,7 @@ export function Thread() {
       <input
         aria-label={el ? 'Reply' : 'Comment'}
         placeholder={el ? 'Reply' : 'Write a comment'}
-        value={q}
+        value={draft}
         onChange={e => setQ(e.target.value)}
         onKeyDown={e => {
           if (e.key === 'Enter') {
@@ -139,7 +139,7 @@ export function Thread() {
             Resolve
           </button>
         )}
-        <button className="share" disabled={!q.trim()} onClick={send}>
+        <button className="share" disabled={!draft.trim()} onClick={send}>
           {el ? 'Reply' : 'Comment'}
         </button>
       </div>

@@ -77,24 +77,26 @@ function clean(raw: unknown): El | null {
   return el;
 }
 export function parse(text: string): Doc {
-  let raw: any;
+  let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch {
     throw new Error('This is not an Excalidraw file.');
   }
-  if (!raw || !Array.isArray(raw.elements)) throw new Error('This is not an Excalidraw file.');
+  if (!isRecord(raw) || !Array.isArray(raw.elements)) throw new Error('This is not an Excalidraw file.');
   const { elements, files, canvasComments, ...rest } = raw;
   const list = [...elements, ...(Array.isArray(canvasComments) ? canvasComments : [])]
     .map(clean)
     .filter((el): el is El => !!el);
-  const kept: Record<string, FileData> = {};
-  for (const [id, f] of Object.entries<any>(files ?? {}))
-    if (f && typeof f.dataURL === 'string' && f.dataURL.startsWith('data:image/')) kept[id] = { ...f, id };
+  const kept: Record<string, FileData> = {},
+    background = isRecord(raw.appState) ? raw.appState.viewBackgroundColor : null;
+  for (const [id, f] of Object.entries(isRecord(files) ? files : {}))
+    if (isRecord(f) && typeof f.dataURL === 'string' && f.dataURL.startsWith('data:image/'))
+      kept[id] = { ...f, id } as FileData;
   return {
     elements: withIndexes(list),
     files: kept,
-    background: typeof raw.appState?.viewBackgroundColor === 'string' ? raw.appState.viewBackgroundColor : '#ffffff',
+    background: typeof background === 'string' ? background : '#ffffff',
     rest,
   };
 }
@@ -102,7 +104,7 @@ export function serialize(
   els: El[],
   files: Record<string, FileData>,
   background: string,
-  rest: Record<string, any> = {},
+  rest: Record<string, unknown> = {},
 ) {
   const notes = els.filter(el => el.type === 'comment' && !el.isDeleted);
   return JSON.stringify(
@@ -112,7 +114,7 @@ export function serialize(
       version: rest.version ?? 2,
       source: rest.source ?? location.origin,
       elements: els.filter(el => el.type !== 'comment' && !el.isDeleted),
-      appState: { ...rest.appState, viewBackgroundColor: background },
+      appState: { ...(isRecord(rest.appState) ? rest.appState : {}), viewBackgroundColor: background },
       files,
       ...(notes.length && { canvasComments: notes }),
     },

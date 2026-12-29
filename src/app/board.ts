@@ -60,7 +60,7 @@ export function toFrame() {
   const els = withLabels(editor, scene.selected).filter(el => el.type !== 'frame');
   if (!els.length) return;
   const b = union(els.map(bounds)),
-    f = create('frame', {
+    frame = create('frame', {
       x: b[0] - 32,
       y: b[1] - 32,
       width: b[2] - b[0] + 64,
@@ -69,13 +69,13 @@ export function toFrame() {
       index: scene.nextIndex(),
     });
   scene.begin();
-  scene.update([f]);
+  scene.update([frame]);
   scene.patch(
     els.map(el => el.id),
-    () => ({ frameId: f.id }),
+    () => ({ frameId: frame.id }),
   );
   scene.end();
-  scene.select([f.id]);
+  scene.select([frame.id]);
 }
 export function order(front: boolean) {
   const ids = new Set(withLabels(editor, scene.selected).map(el => el.id)),

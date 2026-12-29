@@ -3,8 +3,20 @@ import { setPaper } from '../app/pages';
 import { current, editor, run } from '../app/world';
 import { cap } from '../commands';
 import { WIDTHS } from '../editor/styling';
-import { COLORS, css, fill, FONTS, fontsHere, fontStack, groupOf, GROUPS } from '../look';
-import { stored, plain, weightOf, type FontGroup } from '../look';
+import {
+  COLORS,
+  css,
+  fill,
+  FONTS,
+  fontsHere,
+  fontStack,
+  groupOf,
+  GROUPS,
+  stored,
+  plain,
+  weightOf,
+  type FontGroup,
+} from '../look';
 import { use } from '../state';
 import { SIZES } from '../text';
 import { ENDS, FILLS, PATHS, SLOPS, STYLES, WIDE } from './glyphs';

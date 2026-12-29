@@ -1,40 +1,40 @@
 import type { Box, El, Pt } from '../types';
+import type { Editor, Grip } from './editor';
 import { center, grow, isLinear, localBox, trace, turn, union, bounds } from '../geom';
 import { pathOf } from '../look';
 import { worldPoints } from '../links';
-import type { Editor, Grip } from './editor';
 
 export const EDGE = 4;
 const TURN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path id="a" d="M19 12a7 7 0 1 1-2.500-5.400M17 3v4h-4" stroke="white" stroke-width="4"/><path d="M19 12a7 7 0 1 1-2.500-5.400M17 3v4h-4" stroke="black" stroke-width="1.800"/></svg>')}") 12 12, crosshair`;
-export function frameBox(ed: Editor): { box: Box; angle: number; one: El | null } | null {
+export function frameBox(ed: Editor): { box: Box; angle: number; single: El | null } | null {
   const els = ed.scene.picked();
   if (!els.length) return null;
   if (els.length === 1) {
     const el = els[0]!,
       b = localBox(el);
-    return { box: [el.x + b[0], el.y + b[1], el.x + b[2], el.y + b[3]], angle: el.angle, one: el };
+    return { box: [el.x + b[0], el.y + b[1], el.x + b[2], el.y + b[3]], angle: el.angle, single: el };
   }
-  return { box: union(els.map(bounds)), angle: 0, one: null };
+  return { box: union(els.map(bounds)), angle: 0, single: null };
 }
 
 export function grip(ed: Editor, p: Pt, pointer: string): Grip | null {
-  const f = frameBox(ed),
-    z = ed.view.z,
-    r = (pointer === 'touch' ? 20 : 9) / z;
-  if (!f || f.one?.locked) return null;
-  if (f.one && isLinear(f.one)) return pointGrip(ed, f.one, p, r);
-  const b = grow(f.box, EDGE / z),
+  const frame = frameBox(ed),
+    zoom = ed.view.z,
+    reach = (pointer === 'touch' ? 20 : 9) / zoom;
+  if (!frame || frame.single?.locked) return null;
+  if (frame.single && isLinear(frame.single)) return pointGrip(ed, frame.single, p, reach);
+  const b = grow(frame.box, EDGE / zoom),
     c: Pt = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2],
-    q = turn(p, c, -f.angle);
-  const fits = (b[2] - b[0]) * z > 24 && (b[3] - b[1]) * z > 24;
+    q = turn(p, c, -frame.angle);
+  const fits = (b[2] - b[0]) * zoom > 24 && (b[3] - b[1]) * zoom > 24;
   for (const [x, y] of [
     [-1, -1],
     [1, -1],
     [1, 1],
     [-1, 1],
   ] as const)
-    if (Math.hypot((x < 0 ? b[0] : b[2]) - q[0], (y < 0 ? b[1] : b[3]) - q[1]) < r) return { kind: 'size', x, y };
-  const side = fits && sideGrip(b, q, 5 / z);
+    if (Math.hypot((x < 0 ? b[0] : b[2]) - q[0], (y < 0 ? b[1] : b[3]) - q[1]) < reach) return { kind: 'size', x, y };
+  const side = fits && sideGrip(b, q, 5 / zoom);
   if (side) return side;
   const out = q[0] < b[0] || q[0] > b[2] || q[1] < b[1] || q[1] > b[3];
   if (out)
@@ -44,7 +44,7 @@ export function grip(ed: Editor, p: Pt, pointer: string): Grip | null {
       [b[2], b[3]],
       [b[0], b[3]],
     ] as Pt[])
-      if (Math.hypot(x - q[0], y - q[1]) < (pointer === 'touch' ? 44 : 24) / z) return { kind: 'turn' };
+      if (Math.hypot(x - q[0], y - q[1]) < (pointer === 'touch' ? 44 : 24) / zoom) return { kind: 'turn' };
   return null;
 }
 

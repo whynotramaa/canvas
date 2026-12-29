@@ -1,8 +1,8 @@
+import type { Icon } from '../icons';
 import { comment } from '../app/comments';
 import { editor } from '../app/world';
 import { byName, COMMANDS, label, SECTIONS } from '../commands';
 import { sprout } from '../editor/arrange';
-import type { Icon } from '../icons';
 import { get, set, use } from '../state';
 import { Card, fire, Item, Rule, Svg } from './parts';
 

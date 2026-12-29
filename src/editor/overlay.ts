@@ -1,11 +1,11 @@
 import type { Box, El, Pt } from '../types';
 import type { View } from '../view';
+import type { Editor } from './editor';
 import { grow, isLinear, outline, turn } from '../geom';
 import { accent, faint, page, pathOf, UI } from '../look';
 import { worldPoints } from '../links';
 import { get } from '../state';
 import { EDGE, frameBox, mids } from './handles';
-import type { Editor } from './editor';
 
 function dotted(ctx: CanvasRenderingContext2D, job: () => void) {
   ctx.setLineDash([0, 3.5]);
@@ -61,8 +61,8 @@ function drawPoints(ctx: CanvasRenderingContext2D, ed: Editor, el: El) {
 }
 function drawFrame(ctx: CanvasRenderingContext2D, ed: Editor, els: El[]) {
   const view = ed.view,
-    f = frameBox(ed)!,
-    b = grow(f.box, EDGE / view.z),
+    frame = frameBox(ed)!,
+    b = grow(frame.box, EDGE / view.z),
     c: Pt = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
   if (els.length > 1 && els.length <= 60) {
     ctx.globalAlpha = 0.45;
@@ -76,7 +76,7 @@ function drawFrame(ctx: CanvasRenderingContext2D, ed: Editor, els: El[]) {
       [b[2], b[3]],
       [b[0], b[3]],
     ] as Pt[]
-  ).map(p => turn(p, c, f.angle));
+  ).map(p => turn(p, c, frame.angle));
   loop(ctx, view, pts);
   for (const p of pts) spot(ctx, view.screen(...p));
 }

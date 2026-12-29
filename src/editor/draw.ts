@@ -1,9 +1,9 @@
 import type { El, Pt } from '../types';
+import type { Act, Editor } from './editor';
 import { bump } from '../scene';
 import { asBox, extent } from '../geom';
 import { bindTo, reroute, target, withPoints, worldPoints } from '../links';
 import { snap } from './snap';
-import type { Act, Editor } from './editor';
 
 export function shaping(ed: Editor, p: Pt, type: string): Act {
   const el = ed.style.base(type) as El;
@@ -125,12 +125,12 @@ export function bow(ed: Editor, o: El): Partial<El> {
   };
 }
 export function drawing(ed: Editor, p: Pt, e: PointerEvent): Act {
-  const pen = e.pointerType === 'pen',
+  const stylus = e.pointerType === 'pen',
     points: Pt[] = [[0, 0]],
-    pressures: number[] = pen ? [e.pressure] : [];
-  const el = { ...ed.style.base('freedraw'), x: p[0], y: p[1], points, pressures, simulatePressure: !pen } as El;
+    pressures: number[] = stylus ? [e.pressure] : [];
+  const el = { ...ed.style.base('freedraw'), x: p[0], y: p[1], points, pressures, simulatePressure: !stylus } as El;
   ed.lifting([el.id]);
-  const put = () => {
+  const commit = () => {
     const b = extent(points);
     ed.scene.update([
       bump(ed.scene.get(el.id) ?? el, {
@@ -141,7 +141,7 @@ export function drawing(ed: Editor, p: Pt, e: PointerEvent): Act {
       }),
     ]);
   };
-  put();
+  commit();
   return {
     move: (_, ev) => {
       const list = 'getCoalescedEvents' in ev ? ev.getCoalescedEvents() : [];
@@ -151,9 +151,9 @@ export function drawing(ed: Editor, p: Pt, e: PointerEvent): Act {
           d: Pt = [q[0] - p[0], q[1] - p[1]];
         if (Math.hypot(d[0] - l[0], d[1] - l[1]) * ed.view.z < 1) continue;
         points.push(d);
-        if (pen) pressures.push((c as PointerEvent).pressure);
+        if (stylus) pressures.push((c as PointerEvent).pressure);
       }
-      put();
+      commit();
     },
     up: () => {
       ed.reframe([el.id]);

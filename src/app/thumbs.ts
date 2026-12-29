@@ -1,9 +1,9 @@
 import type { El } from '../types';
+import type { Page } from '../store';
 import { bounds, union } from '../geom';
 import { css, theme } from '../look';
 import { forgetInk, picture } from '../paint';
 import * as store from '../store';
-import type { Page } from '../store';
 import { get } from '../state';
 import { cardId, editor, env, images, live, pages, renderer, scene, wall, aside, pageId, shown } from './world';
 import { need } from './media';

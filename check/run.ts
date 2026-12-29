@@ -4,11 +4,11 @@ import { join } from 'node:path';
 import { deepStrictEqual, ok } from 'node:assert';
 import { browser, site } from './browser';
 
-const out = mkdtempSync(join(tmpdir(), 'canvas-build-')),
+const outdir = mkdtempSync(join(tmpdir(), 'canvas-build-')),
   state = mkdtempSync(join(tmpdir(), 'canvas-worker-')),
   port = Number(process.env.SHARE_PORT ?? 8799);
 const built = Bun.spawnSync(['bun', 'build.ts'], {
-  env: { ...process.env, OUT: out, SHARE_URL: `http://localhost:${port}` },
+  env: { ...process.env, OUT: outdir, SHARE_URL: `http://localhost:${port}` },
 });
 if (built.exitCode) {
   console.error(String(built.stderr));
@@ -31,9 +31,9 @@ const worker = Bun.spawn(
   ],
   { stdout: 'ignore', stderr: 'ignore', env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' } },
 );
-const server = await site(out),
-  a = await browser(),
-  b = await browser(),
+const server = await site(outdir),
+  host = await browser(),
+  guest = await browser(),
   url = server.url.href;
 const saved = `new Promise((ok, no) => { const q = indexedDB.open('canvas'); q.onerror = no; q.onsuccess = () => { const g = q.result.transaction('elements').objectStore('elements').getAll(); g.onsuccess = () => { q.result.close(); ok(g.result.filter(e => !e.customData?.page && !e.isDeleted)); }; }; })`;
 let failed = 0;
@@ -49,7 +49,7 @@ const check = async (name: string, job: () => Promise<string | void>) => {
 };
 const ready = `!!document.querySelector('.name span')?.textContent`;
 const keep = `window.__blobs = []; { const make = URL.createObjectURL; URL.createObjectURL = b => { __blobs.push(b); return make.call(URL, b); }; HTMLAnchorElement.prototype.click = () => {}; }`;
-const fresh = async (p: Awaited<ReturnType<typeof a.open>>) => {
+const fresh = async (p: Awaited<ReturnType<typeof host.open>>) => {
   const name = `document.querySelector('.name span').textContent`,
     was = await p.run<string>(name);
   await p.key('KeyN', 'n', 1);
@@ -59,7 +59,7 @@ const press = (name: string) =>
   `[...document.querySelectorAll('button')].find(b => b.textContent.startsWith(${JSON.stringify(name)}) || b.ariaLabel === ${JSON.stringify(name)}).click()`;
 try {
   await check('A shape is still there after a reload', async () => {
-    const p = await a.open(url);
+    const p = await host.open(url);
     await p.until(ready);
     await p.key('Digit2', '2');
     await p.drag(200, 200, 360, 280);
@@ -75,7 +75,7 @@ try {
     p.close();
   });
   await check('An Excalidraw file survives open and save', async () => {
-    const p = await a.open(url),
+    const p = await host.open(url),
       text = await Bun.file(import.meta.dir + '/sample.excalidraw').text();
     await p.until(ready);
     await p.run(keep);
@@ -95,7 +95,7 @@ try {
     p.close();
   });
   await check('An arrow follows its box through move and undo', async () => {
-    const p = await a.open(url);
+    const p = await host.open(url);
     await p.until(ready);
     await fresh(p);
     await p.key('Digit2', '2');
@@ -137,7 +137,7 @@ try {
         break;
       await Bun.sleep(200);
     }
-    const p = await a.open(url);
+    const p = await host.open(url);
     await p.until(ready);
     await fresh(p);
     await p.key('Digit2', '2');
@@ -148,7 +148,7 @@ try {
     await p.until(`!!document.querySelector('.at-share input[readonly]')`);
     const link = await p.run(`document.querySelector('.at-share input[readonly]').value`);
     await p.until(`document.querySelector('.strip .share').textContent.startsWith('Shared')`);
-    const q = await b.open(link);
+    const q = await guest.open(link);
     await q.until(ready);
     await q.until(`${saved}.then(l => l.length === 1)`);
     const t = Date.now();
@@ -166,7 +166,7 @@ try {
     return `saved on the other side after ${took} ms`;
   });
   await check('10,000 shapes pan, zoom and drag', async () => {
-    const p = await a.open(url + '?bench');
+    const p = await host.open(url + '?bench');
     await p.until('!!window.result', 60000);
     const r =
       await p.run<Record<string, { median: number; p95: number; worst: number; work95: number }>>('window.result');
@@ -182,12 +182,12 @@ try {
     if (slow.length) throw new Error('Over 16 ms of script: ' + slow.map(s => s[0]).join(', '));
   });
 } finally {
-  a.stop();
-  b.stop();
+  host.stop();
+  guest.stop();
   server.stop(true);
   worker.kill();
   await worker.exited;
-  rmSync(out, { recursive: true, force: true });
+  rmSync(outdir, { recursive: true, force: true });
   rmSync(state, { recursive: true, force: true });
 }
 process.exit(failed ? 1 : 0);

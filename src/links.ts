@@ -6,7 +6,7 @@ import { route, simplify, type Port, type Side } from './route';
 import { needed, room, settle } from './text';
 
 export const GAP = 8;
-const at = (el: El, [u, v]: Pt): Pt => turn([el.x + el.width * u, el.y + el.height * v], center(el), el.angle);
+const pointOn = (el: El, [u, v]: Pt): Pt => turn([el.x + el.width * u, el.y + el.height * v], center(el), el.angle);
 const near = (n: number) => n > 0.2 && n < 0.8;
 const isAuto = (p: Pt | null | undefined) => !p || (near(p[0]) && near(p[1]));
 export function bindTo(el: El, p: Pt): Binding {
@@ -34,7 +34,7 @@ export function target(scene: Scene, p: Pt, reach: number, skip: ReadonlySet<str
   }
 }
 function aim(el: El, b: Binding, from: Pt): Pt {
-  if (b.fixedPoint) return at(el, b.fixedPoint);
+  if (b.fixedPoint) return pointOn(el, b.fixedPoint);
   const c = center(el),
     f = b.focus ?? 0;
   if (!f) return c;
@@ -163,14 +163,14 @@ export const cornered = (el: El): Partial<El> => {
 export const follow =
   (scene: Scene) =>
   (changes: [El | undefined, El][]): El[] => {
-    const out = new Map<string, El>(),
-      now = (id: string) => {
-        const el = out.get(id) ?? scene.get(id);
+    const patched = new Map<string, El>(),
+      current = (id: string) => {
+        const el = patched.get(id) ?? scene.get(id);
         return el && !el.isDeleted ? el : undefined;
       };
     const patch = (id: string, change: Partial<El>) => {
-      const el = out.get(id);
-      out.set(id, el ? { ...el, ...change } : bump(scene.get(id)!, change));
+      const el = patched.get(id);
+      patched.set(id, el ? { ...el, ...change } : bump(scene.get(id)!, change));
     };
     const dirty = new Set(changes.map(([, el]) => el.id));
     for (const [before, el] of changes) {
@@ -178,18 +178,18 @@ export const follow =
         will = new Map(anchors(el));
       for (const id of was.keys())
         if (!will.has(id)) {
-          const t = now(id);
+          const t = current(id);
           if (t?.boundElements?.some(b => b.id === el.id))
             patch(id, { boundElements: t.boundElements.filter(b => b.id !== el.id) });
         }
       for (const [id, type] of will) {
-        const t = now(id);
+        const t = current(id);
         if (t && !t.boundElements?.some(b => b.id === el.id))
           patch(id, { boundElements: [...(t.boundElements ?? []), { id: el.id, type }] });
       }
       if (!moved(before, el)) continue;
       for (const id of scene.links.get(el.id) ?? []) {
-        const link = now(id);
+        const link = current(id);
         if (!link || dirty.has(id)) continue;
         if (el.isDeleted) {
           if (link.containerId === el.id) patch(id, { isDeleted: true });
@@ -205,7 +205,7 @@ export const follow =
         }
       }
     }
-    return [...out.values()];
+    return [...patched.values()];
   };
 export function fitBox(text: El, box: El): El[] {
   const next = { ...text, ...settle(text, box) } as El;

@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from 'react';
 import type { Color, Path, Style, Slop } from './look';
+import { useSyncExternalStore } from 'react';
 
 export type Tool =
   'select' | 'hand' | 'rectangle' | 'diamond' | 'ellipse' | 'arrow' | 'line' | 'pencil' | 'text' | 'image' | 'eraser';

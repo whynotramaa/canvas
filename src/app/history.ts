@@ -78,13 +78,13 @@ export function preview(id: string) {
   fetchImages(version.elements);
 }
 export async function restore() {
-  const v = world.previewed;
-  if (!v) return;
+  const version = world.previewed;
+  if (!version) return;
   const id = pageId,
     at = visit;
   await keepVersion(current(), scene.list());
-  if (at !== visit || id !== pageId || world.previewed !== v) return;
-  const keep = new Set(v.elements.map(el => el.id));
+  if (at !== visit || id !== pageId || world.previewed !== version) return;
+  const keep = new Set(version.elements.map(el => el.id));
   await openPage(id);
   if (id !== pageId || get().mode !== 'page') return;
   scene.begin();
@@ -93,7 +93,7 @@ export async function restore() {
       .list()
       .filter(el => !keep.has(el.id))
       .map(el => bump(el, { isDeleted: true })),
-    ...v.elements.map(el => ({
+    ...version.elements.map(el => ({
       ...el,
       version: Math.max(el.version, scene.byId.get(el.id)?.version ?? 0) + 1,
       versionNonce: nonce(),
@@ -103,5 +103,5 @@ export async function restore() {
   scene.end();
   goTo(view, fitted());
   await flush();
-  say(`Restored the version from ${when(v.at)}.`);
+  say(`Restored the version from ${when(version.at)}.`);
 }

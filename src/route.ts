@@ -141,7 +141,7 @@ function search(grid: Grid, starts: Port[], ends: Port[], from: Pt[], to: Pt[]) 
     w = X.length,
     size = w * Y.length;
   const cost = new Float64Array(size * 4).fill(Infinity),
-    via = new Int32Array(size * 4).fill(-1),
+    cameFrom = new Int32Array(size * 4).fill(-1),
     heap = new Heap();
   const goals = new Map<number, number>();
   ends.forEach((_, i) => goals.set(cellOf(grid, to[i]!), i));
@@ -159,41 +159,41 @@ function search(grid: Grid, starts: Port[], ends: Port[], from: Pt[], to: Pt[]) 
     bestCost = Infinity,
     goal = 0;
   while (heap.size) {
-    const [f, s] = heap.pop();
-    if (f >= bestCost) break;
-    const n = s >> 2,
-      d = s & 3,
-      g = cost[s]!,
+    const [estimate, state] = heap.pop();
+    if (estimate >= bestCost) break;
+    const n = state >> 2,
+      heading = state & 3,
+      spent = cost[state]!,
       x = n % w,
       y = (n / w) | 0;
     const hit = goals.get(n);
     if (hit !== undefined && !(ends.length > 1 && blocked(to[hit]!))) {
-      const total = g + arrivalCost(ends[hit]!.side, d);
+      const total = spent + arrivalCost(ends[hit]!.side, heading);
       if (total < bestCost) {
         bestCost = total;
-        best = s;
+        best = state;
         goal = hit;
       }
     }
     for (let k = 0; k < 4; k++) {
-      if ((k + 2) % 4 === d) continue;
+      if ((k + 2) % 4 === heading) continue;
       const nx = x + STEP[k]![0],
         ny = y + STEP[k]![1];
       if (nx < 0 || ny < 0 || nx >= w || ny >= Y.length) continue;
       const a: Pt = [X[x]!, Y[y]!],
         b: Pt = [X[nx]!, Y[ny]!];
       const t = (ny * w + nx) * 4 + k;
-      let c = g + stepCost(grid, a, b, d, k);
+      let c = spent + stepCost(grid, a, b, heading, k);
       if (c >= cost[t]!) continue;
       for (const wall of walls) if (crosses(a, b, wall)) c += 5000;
       if (c < cost[t]!) {
         cost[t] = c;
-        via[t] = s;
+        cameFrom[t] = state;
         heap.push(c + guess(ny * w + nx), t);
       }
     }
   }
-  return { best, goal, via };
+  return { best, goal, via: cameFrom };
 }
 export function route(starts: Port[], ends: Port[], boxes: Box[]): Pt[] {
   const from = starts.map(leave),

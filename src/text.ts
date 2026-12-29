@@ -7,10 +7,10 @@ export const LINE = 1.25;
 export const WRAP = 160;
 const PAD = 5;
 const ctx = document.createElement('canvas').getContext('2d')!;
-let at = '';
+let applied = '';
 const use = (font: string, size: number) => {
   const css = fontCss(font, size);
-  if (css !== at) ctx.font = at = css;
+  if (css !== applied) ctx.font = applied = css;
 };
 export const widthIn = (text: string, font: string, size: number) => {
   use(font, size);
@@ -28,7 +28,7 @@ export function baseline(font: string, size: number, line: number) {
 }
 export const forgetMetrics = () => {
   rises.clear();
-  at = '';
+  applied = '';
 };
 function wrapLine(text: string, font: string, size: number, max: number, out: string[]) {
   if (widthIn(text, font, size) <= max) {

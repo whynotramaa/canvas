@@ -1,11 +1,11 @@
 import type { El, Pt } from '../types';
+import type { Act, Editor, Move } from './editor';
 import { bump } from '../scene';
 import { get } from '../state';
 import { asBox, bounds, contains, extent, inside, isLinear, union } from '../geom';
 import { copyHere } from './arrange';
 import { grip } from './handles';
 import { bending, sizing, turning } from './resize';
-import type { Act, Editor, Move } from './editor';
 
 function movable(ed: Editor) {
   const ids = ed.kids(ed.scene.selected);
@@ -107,7 +107,7 @@ function dragging(ed: Editor, p: Pt, copy: boolean) {
   let moving: El[] = [],
     live = false,
     ghost = false,
-    d: Pt = [0, 0];
+    offset: Pt = [0, 0];
   const start = () => {
     live = true;
     ed.scene.begin();
@@ -125,19 +125,21 @@ function dragging(ed: Editor, p: Pt, copy: boolean) {
       : {};
   const commit = () => {
     const ids = new Set(moving.map(el => el.id));
-    ed.scene.update(moving.map(o => bump(ed.scene.get(o.id) ?? o, { x: o.x + d[0], y: o.y + d[1], ...free(o, ids) })));
+    ed.scene.update(
+      moving.map(o => bump(ed.scene.get(o.id) ?? o, { x: o.x + offset[0], y: o.y + offset[1], ...free(o, ids) })),
+    );
   };
   return {
     move: (q: Pt, e: Move) => {
-      d = [q[0] - p[0], q[1] - p[1]];
+      offset = [q[0] - p[0], q[1] - p[1]];
       if (!live) {
-        if (Math.hypot(...d) * ed.view.z < 4) return;
+        if (Math.hypot(...offset) * ed.view.z < 4) return;
         start();
       }
-      if (e.shiftKey) d = Math.abs(d[0]) > Math.abs(d[1]) ? [d[0], 0] : [0, d[1]];
+      if (e.shiftKey) offset = Math.abs(offset[0]) > Math.abs(offset[1]) ? [offset[0], 0] : [0, offset[1]];
       if (ghost) {
-        ed.renderer.ghost!.dx = d[0];
-        ed.renderer.ghost!.dy = d[1];
+        ed.renderer.ghost!.dx = offset[0];
+        ed.renderer.ghost!.dy = offset[1];
         ed.renderer.touch();
       } else commit();
     },

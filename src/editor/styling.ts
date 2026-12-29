@@ -1,17 +1,32 @@
-import { generateKeyBetween } from 'fractional-indexing';
 import type { El } from '../types';
+import type { Color, FontGroup, Path, Slop, Style } from '../look';
+import type { Ends, Picked } from '../state';
+import type { Editor } from './editor';
+import { generateKeyBetween } from 'fractional-indexing';
 import { bump } from '../scene';
 import { isLinear, isShape } from '../geom';
-import { colorOf, fill, fontCss, fontNumber, fontOf, FONTS, MARKER, MARKER_SCALE, pathOf } from '../look';
-import { sloppy, slopOf, stroke, styled, styleOf, widthOf } from '../look';
-import type { Color, FontGroup, Path, Slop, Style } from '../look';
+import {
+  colorOf,
+  fill,
+  fontCss,
+  fontNumber,
+  fontOf,
+  FONTS,
+  MARKER,
+  MARKER_SCALE,
+  pathOf,
+  sloppy,
+  slopOf,
+  stroke,
+  styled,
+  styleOf,
+  widthOf,
+} from '../look';
 import { cornered, fitBox, reroute, straighten } from '../links';
 import { settle, SIZES } from '../text';
 import { create } from '../files';
 import { closed } from '../ink';
-import type { Ends, Picked } from '../state';
 import { bow } from './draw';
-import type { Editor } from './editor';
 
 export interface Defaults {
   color: Color;
@@ -259,8 +274,8 @@ export class Styling {
           ? 'image'
           : 'shape';
     const line = els.find(isLinear),
-      bg = els.find(isShape),
-      g = els[0]!.groupIds.at(-1);
+      filled = els.find(isShape),
+      group = els[0]!.groupIds.at(-1);
     const plane = els.find(this.fills);
     const color = drawn.strokeColor === MARKER ? null : (colorOf(drawn.strokeColor) ?? null),
       back = plane?.type === 'text' ? plane.customData?.back : plane?.backgroundColor;
@@ -268,7 +283,8 @@ export class Styling {
       kind,
       count: els.length,
       color: els.every(el => el.strokeColor === drawn.strokeColor || el.type === 'image') ? color : null,
-      fill: !bg || bg.backgroundColor === 'transparent' ? 'none' : bg.fillStyle === 'solid' ? 'solid' : 'hatch',
+      fill:
+        !filled || filled.backgroundColor === 'transparent' ? 'none' : filled.fillStyle === 'solid' ? 'solid' : 'hatch',
       style: styleOf(drawn),
       width: widthOf(drawn),
       path: line ? pathOf(line) : 'straight',
@@ -282,10 +298,10 @@ export class Styling {
       size: text?.fontSize ?? this.next.size,
       words: !!text,
       fillable: !!plane,
-      shaped: !!bg,
-      slop: (bg ?? line) ? slopOf((bg ?? line)!) : null,
+      shaped: !!filled,
+      slop: (filled ?? line) ? slopOf((filled ?? line)!) : null,
       back: back ?? 'transparent',
-      grouped: els.length > 1 && !!g && els.every(el => el.groupIds.includes(g)),
+      grouped: els.length > 1 && !!group && els.every(el => el.groupIds.includes(group)),
       arrows: els.some(isLinear),
     };
   }

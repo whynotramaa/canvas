@@ -1,11 +1,11 @@
 import type { El, Pt } from './types';
+import { generateNKeysBetween } from 'fractional-indexing';
 import { undo } from './app/navigate';
 import { editor, renderer, scene, view } from './app/world';
 import { remove } from './editor/arrange';
 import { create } from './files';
 import { COLORS, fill, fontNumber, stroke } from './look';
 import { bump } from './scene';
-import { generateNKeysBetween } from 'fractional-indexing';
 import { set } from './state';
 
 const next = () => new Promise<number>(r => requestAnimationFrame(r));
@@ -120,8 +120,8 @@ export async function bench() {
   await test('Drag, whole board', 120, i => scene.update([bump(scene.get(el.id)!, { x: el.x + i * 20 })]));
   const removal = await removeAll();
   rows.push(`Delete, whole board: ${removal} ms with undo`);
-  (window as any).removal = removal;
-  (window as any).result = result;
+  window.removal = removal;
+  window.result = result;
   const out = document.createElement('pre');
   out.className = 'card bench';
   out.textContent = `10,000 shapes, ${innerWidth} × ${innerHeight} at ${devicePixelRatio}x\n${rows.join('\n')}`;

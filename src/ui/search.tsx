@@ -1,3 +1,4 @@
+import type { Page } from '../store';
 import {
   useEffect,
   useLayoutEffect,
@@ -11,7 +12,6 @@ import { newPage, openPage, revive } from '../app/pages';
 import { thumbUrl } from '../app/thumbs';
 import { pages, run, when } from '../app/world';
 import { COMMANDS } from '../commands';
-import type { Page } from '../store';
 import { set, use } from '../state';
 import { Card, Svg } from './parts';
 
@@ -83,9 +83,9 @@ function textHit(p: Page, words: string, i: number, t: string) {
     t,
   );
 }
-function findPages(sorted: Page[], t: string) {
+function findPages(sorted: Page[], term: string) {
   const hits: Hit[] = [],
-    hash = t.startsWith('#') ? t.slice(1) : null,
+    hash = term.startsWith('#') ? term.slice(1) : null,
     seen = new Set<string>(),
     alive = sorted.filter(p => !p.deleted),
     labels = (p: Page) => p.tags.map(x => '#' + x).join(' ');
@@ -94,17 +94,17 @@ function findPages(sorted: Page[], t: string) {
       hits.length < PAGE_HITS &&
       (hash !== null
         ? p.tags.some(x => x.startsWith(hash))
-        : p.name.toLowerCase().includes(t) || p.tags.some(x => x.includes(t)))
+        : p.name.toLowerCase().includes(term) || p.tags.some(x => x.includes(term)))
     ) {
       seen.add(p.id);
       hits.push(pageHit(p, labels(p)));
     }
-  if (t && hash === null)
+  if (term && hash === null)
     for (const p of alive) {
       if (hits.length >= PAGE_HITS) break;
       const words = p.words,
-        i = seen.has(p.id) || !words ? -1 : words.toLowerCase().indexOf(t);
-      if (words && i >= 0) hits.push(textHit(p, words, i, t));
+        i = seen.has(p.id) || !words ? -1 : words.toLowerCase().indexOf(term);
+      if (words && i >= 0) hits.push(textHit(p, words, i, term));
     }
   return hits;
 }
@@ -190,10 +190,10 @@ function Results(props: {
 }
 
 export function Search() {
-  const [q, setQ] = useState(''),
+  const [query, setQ] = useState(''),
     [at, setAt] = useState(0),
     list = useRef<HTMLUListElement>(null),
-    hits = search(q);
+    hits = search(query);
   const i = Math.min(at, hits.length - 1),
     go = (h?: Hit) => {
       if (!h) return;
@@ -216,7 +216,7 @@ export function Search() {
       <div className="q">
         <Svg name="search" />
         <input
-          value={q}
+          value={query}
           placeholder="Search pages, text and commands"
           aria-label="Search"
           role="combobox"
@@ -233,7 +233,9 @@ export function Search() {
         />
       </div>
       <Results hits={hits} i={i} list={list} over={setAt} go={go} />
-      {!hits.length && <p className="none">{q.trim().startsWith('#') ? 'No page has this tag.' : 'Nothing found.'}</p>}
+      {!hits.length && (
+        <p className="none">{query.trim().startsWith('#') ? 'No page has this tag.' : 'Nothing found.'}</p>
+      )}
     </Card>
   );
 }

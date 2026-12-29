@@ -1,10 +1,10 @@
 import type { Box, El, Pt } from '../types';
 import type { View } from '../view';
+import type { Page } from '../store';
 import { bounds, overlaps } from '../geom';
 import { create } from '../files';
 import { clip } from '../paint';
 import { UI } from '../look';
-import type { Page } from '../store';
 import { get, set } from '../state';
 import {
   CARD,
@@ -123,7 +123,7 @@ export function enter(el: El) {
 export const chosen = () =>
   shown
     .picked()
-    .map(el => pages.get(el.customData?.page))
+    .map(el => pages.get(el.customData?.page ?? ''))
     .filter((p): p is Page => !!p);
 export function showTag(tag: string | null) {
   set({ tag: get().tag === tag ? null : tag });
@@ -134,7 +134,7 @@ export function below(p: Pt, twice: boolean) {
   const el = shown
       .list()
       .find(o => p[0] >= o.x && p[0] <= o.x + o.width && p[1] > o.y + o.height + 4 && p[1] < o.y + o.height + 54),
-    page = el && pages.get(el.customData?.page);
+    page = el && pages.get(el.customData?.page ?? '');
   if (!el || !page) return false;
   if (p[1] > el.y + el.height + 32) {
     ruler.font = `400 13px ${UI}`;

@@ -1,6 +1,6 @@
 import type { El } from '../types';
-import * as store from '../store';
 import type { Page } from '../store';
+import * as store from '../store';
 import { get, say, set } from '../state';
 import { editor, pages, renderer, run, scene, view, pageId } from './world';
 

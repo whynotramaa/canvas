@@ -1,13 +1,13 @@
 import type { El, FileData, Pt } from '../types';
-import { Scene } from '../scene';
-import { View } from '../view';
 import type { Renderer } from '../render';
 import type { Editor } from '../editor/editor';
-import { union, bounds } from '../geom';
-import { css, desk, setPage } from '../look';
 import type { Env } from '../paint';
 import type { Page, Version } from '../store';
 import type { Link, Peer } from '../sync';
+import { Scene } from '../scene';
+import { View } from '../view';
+import { union, bounds } from '../geom';
+import { css, desk, setPage } from '../look';
 import { get, say, set } from '../state';
 
 export type Spot = [number, number, number];
@@ -64,7 +64,7 @@ export const env: Env = {
   image: id => images.get(id),
   background: '#ffffff',
   card: el => {
-    const page = pages.get(el.customData?.page),
+    const page = pages.get(el.customData?.page ?? ''),
       snap = el.customData?.snap;
     if (page) {
       const tag = get().tag;

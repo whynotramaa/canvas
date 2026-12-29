@@ -1,5 +1,5 @@
-import { getStroke } from 'perfect-freehand';
 import type { El, Pt } from './types';
+import { getStroke } from 'perfect-freehand';
 import { slopOf, styleOf } from './look';
 import { corners, isLinear, isShape, trace } from './geom';
 import { hatch, head, polyline, random, strands, wobble, type Pen, type Spine } from './strokes';

@@ -1,8 +1,8 @@
 import type { El } from '../types';
-import { COLORS, swatch, theme, UI, type Color } from '../look';
-import * as store from '../store';
 import type { Page } from '../store';
 import type { Hooks, Message, Meta } from '../sync';
+import { COLORS, swatch, theme, UI, type Color } from '../look';
+import * as store from '../store';
 import { get, say, set } from '../state';
 import {
   current,
@@ -90,19 +90,19 @@ function takeMeta(page: Page, meta: Meta) {
   }
   void savePageChange(page);
 }
-function take(page: Page, m: Message) {
+function take(page: Page, message: Message) {
   if (pageId !== page.id) return;
-  if (m.files) {
-    for (const f of m.files) if (f.dataURL?.startsWith('data:image/')) files.set(f.id, f);
-    void keepFiles(m.files).catch(() => {});
-    images.size && m.files.forEach(f => images.delete(f.id));
+  if (message.files) {
+    for (const f of message.files) if (f.dataURL?.startsWith('data:image/')) files.set(f.id, f);
+    void keepFiles(message.files).catch(() => {});
+    images.size && message.files.forEach(f => images.delete(f.id));
     fetchImages(scene.list());
   }
-  if (m.els) {
-    const got = scene.receive(m.els);
+  if (message.els) {
+    const got = scene.receive(message.els);
     fetchImages(got);
   }
-  if (m.meta && m.meta.at > (page.named ?? page.created)) takeMeta(page, m.meta);
+  if (message.meta && message.meta.at > (page.named ?? page.created)) takeMeta(page, message.meta);
 }
 
 function hooks(page: Page): Hooks {
@@ -114,9 +114,9 @@ function hooks(page: Page): Hooks {
       renderer.touch();
     },
     people: n => set({ people: n }),
-    status: s => {
+    status: status => {
       if (pageId !== page.id) return;
-      if (s === 'gone') {
+      if (status === 'gone') {
         say('This link no longer works. The page is still saved in this browser.', true);
         delete page.room;
         void store.savePage(page);
@@ -125,8 +125,8 @@ function hooks(page: Page): Hooks {
         set({ shared: 'off', people: 0 });
         return;
       }
-      if (s !== 'on') peers.clear();
-      set({ shared: s });
+      if (status !== 'on') peers.clear();
+      set({ shared: status });
     },
     fail: locked => {
       if (pageId !== page.id) return;

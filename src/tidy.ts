@@ -1,5 +1,5 @@
-import dagre from '@dagrejs/dagre';
 import type { Box, El } from './types';
+import dagre from '@dagrejs/dagre';
 import { bounds, canBind, isLinear, overlaps, union } from './geom';
 import { bump, type Scene } from './scene';
 

@@ -1,12 +1,12 @@
 import type { El, Pt } from '../types';
+import type { Scene } from '../scene';
+import { generateNKeysBetween } from 'fractional-indexing';
 import { create } from '../files';
 import { fill, fontNumber, sloppy, stroke, type Slop } from '../look';
 import { GAP, reroute, worldPoints } from '../links';
 import { flow, LINE, needed, settle, WRAP } from '../text';
 import { layout } from '../tidy';
 import { union, bounds, inside, isLinear, isShape } from '../geom';
-import type { Scene } from '../scene';
-import { generateNKeysBetween } from 'fractional-indexing';
 import { read, type Edge, type Group, type Node } from './read';
 
 export const isMermaid = (s: string) =>

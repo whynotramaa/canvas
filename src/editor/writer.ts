@@ -1,11 +1,11 @@
 import type { El, Pt } from '../types';
+import type { Editor } from './editor';
+import type { Defaults } from './styling';
 import { bump } from '../scene';
 import { isLinear, isShape } from '../geom';
 import { colorOf, css, fontCss, fontNumber, fontOf, stroke } from '../look';
 import { fitBox } from '../links';
 import { flow, LINE, room, settle } from '../text';
-import type { Editor } from './editor';
-import type { Defaults } from './styling';
 
 export class Writer {
   private box = document.createElement('textarea');
@@ -131,27 +131,27 @@ export class Writer {
     this.place();
   }
   place() {
-    const e = this.edit,
-      el = e && this.ed.scene.get(e.id);
+    const edit = this.edit,
+      el = edit && this.ed.scene.get(edit.id);
     if (!el) return;
-    const s = this.box.style,
-      z = this.ed.view.z,
-      host = e.host ? this.ed.scene.get(e.host) : undefined,
+    const style = this.box.style,
+      zoom = this.ed.view.z,
+      host = edit.host ? this.ed.scene.get(edit.host) : undefined,
       font = fontOf(el),
       size = el.fontSize ?? 20;
     const fixed = host ? (isLinear(host) ? el.width + 2 : room(host)[0]) : el.autoResize === false ? el.width : 0;
     const w = fixed || flow(this.box.value || ' ', font, size).width + 2,
       x = host && !isLinear(host) ? host.x + host.width / 2 - w / 2 : el.x - (host ? 1 : 0);
     const [sx, sy] = this.ed.view.screen(x, el.y);
-    s.font = fontCss(font, size);
-    s.lineHeight = String(el.lineHeight ?? LINE);
-    s.width = w + 'px';
-    s.height = el.height + 1 + 'px';
-    s.whiteSpace = fixed ? 'pre-wrap' : 'pre';
-    s.textAlign = el.textAlign ?? 'left';
-    s.color = css(el.strokeColor);
-    s.transformOrigin = `${w / 2}px ${el.height / 2}px`;
-    s.transform = `translate(${sx - (w / 2) * (1 - z)}px,${sy - (el.height / 2) * (1 - z)}px) scale(${z}) rotate(${el.angle}rad)`;
+    style.font = fontCss(font, size);
+    style.lineHeight = String(el.lineHeight ?? LINE);
+    style.width = w + 'px';
+    style.height = el.height + 1 + 'px';
+    style.whiteSpace = fixed ? 'pre-wrap' : 'pre';
+    style.textAlign = el.textAlign ?? 'left';
+    style.color = css(el.strokeColor);
+    style.transformOrigin = `${w / 2}px ${el.height / 2}px`;
+    style.transform = `translate(${sx - (w / 2) * (1 - zoom)}px,${sy - (el.height / 2) * (1 - zoom)}px) scale(${zoom}) rotate(${el.angle}rad)`;
   }
   get writing() {
     return !!this.edit;

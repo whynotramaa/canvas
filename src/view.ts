@@ -42,7 +42,7 @@ export class View {
     return [(b[0] + b[2]) / 2 - this.w / z / 2, (b[1] + b[3]) / 2 - this.h / z / 2, z];
   }
   glide([x, y, z]: [number, number, number], ms = 200): Promise<void> {
-    const run = ++this.run;
+    const generation = ++this.run;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) ms = 0;
     if (!ms) {
       this.set(x, y, z);
@@ -54,7 +54,7 @@ export class View {
     const span = 1 / from.z - 1 / z;
     return new Promise(done => {
       const step = () => {
-        if (run !== this.run) return done();
+        if (generation !== this.run) return done();
         const t = Math.min(1, (performance.now() - t0) / ms),
           e = 1 - (1 - t) ** 3;
         const k = from.z * (z / from.z) ** e,

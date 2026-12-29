@@ -1,5 +1,6 @@
 import type { Scene } from '../scene';
 import type { View } from '../view';
+import type { Page } from '../store';
 import { Renderer } from '../render';
 import { Editor } from '../editor/editor';
 import { remove } from '../editor/arrange';
@@ -7,7 +8,6 @@ import { follow } from '../links';
 import { forgetMetrics } from '../text';
 import { forgetInk } from '../paint';
 import * as store from '../store';
-import type { Page } from '../store';
 import { get, say, set } from '../state';
 import {
   aside,
@@ -97,7 +97,7 @@ function wireWall() {
     if (shown === wall) renderer.changed(boxes, els);
     if (source !== 'local') return;
     for (const el of els) {
-      const page = pages.get(el.customData?.page);
+      const page = pages.get(el.customData?.page ?? '');
       if (page && !!page.deleted !== el.isDeleted) {
         if (el.isDeleted) page.deleted = Date.now();
         else delete page.deleted;

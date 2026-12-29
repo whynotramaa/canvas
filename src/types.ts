@@ -12,6 +12,17 @@ export interface Note {
   text: string;
   at: number;
 }
+export interface Custom {
+  page?: string;
+  snap?: string;
+  font?: string;
+  wobble?: 0 | 1 | 2;
+  marker?: 1;
+  was?: string;
+  back?: string;
+  path?: string;
+  [key: string]: unknown;
+}
 export interface El {
   id: string;
   type: string;
@@ -39,7 +50,7 @@ export interface El {
   updated: number;
   link: string | null;
   locked: boolean;
-  customData?: Record<string, any>;
+  customData?: Custom;
   text?: string;
   originalText?: string;
   fontSize?: number;

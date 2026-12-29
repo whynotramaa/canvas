@@ -1,12 +1,12 @@
-import { generateKeyBetween } from 'fractional-indexing';
 import type { Box, El, Pt } from '../types';
+import type { Editor } from './editor';
+import { generateKeyBetween } from 'fractional-indexing';
 import { uid } from '../scene';
 import { bounds, contains, isLinear, isShape, overlaps, union } from '../geom';
 import { copyOf, create } from '../files';
 import { stroke } from '../look';
 import { bindTo, reroute } from '../links';
 import { joining, shaping } from './draw';
-import type { Editor } from './editor';
 
 const after = (key: string) => generateKeyBetween(key, null);
 export function remove(ed: Editor) {

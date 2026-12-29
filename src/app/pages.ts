@@ -1,9 +1,9 @@
 import type { Box, El, Pt } from '../types';
+import type { Page } from '../store';
 import { bump, uid } from '../scene';
 import { bounds, overlaps } from '../geom';
 import { create } from '../files';
 import * as store from '../store';
-import type { Page } from '../store';
 import { get, say, set } from '../state';
 import {
   CARD,
@@ -170,9 +170,9 @@ export async function step(by: 1 | -1) {
 export const inOrder = () =>
   wall
     .list()
-    .filter(el => pages.get(el.customData?.page) && !pages.get(el.customData!.page)!.deleted)
+    .filter(el => pages.get(el.customData?.page ?? '') && !pages.get(el.customData!.page ?? '')!.deleted)
     .sort((a, b) => Math.round(a.y / 150) - Math.round(b.y / 150) || a.x - b.x)
-    .map(el => pages.get(el.customData!.page)!);
+    .map(el => pages.get(el.customData!.page ?? '')!);
 
 const stamp = (page: Page) => {
   page.named = Math.max(Date.now(), (page.named ?? page.created) + 1);

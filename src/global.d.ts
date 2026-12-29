@@ -3,3 +3,7 @@ declare module '*.woff2' {
   export default url;
 }
 declare const SHARE_URL: string;
+interface Window {
+  result?: unknown;
+  removal?: number;
+}

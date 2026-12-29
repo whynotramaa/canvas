@@ -153,7 +153,7 @@ export class Link {
     ws.onmessage = e => {
       const data = new Uint8Array(e.data as ArrayBuffer),
         kind = data[0],
-        n = new DataView(data.buffer).getUint32(1);
+        seq = new DataView(data.buffer).getUint32(1);
       this.inbox = this.inbox
         .then(async () => {
           if (this.ws !== ws) return;
@@ -161,7 +161,7 @@ export class Link {
             const m = await (await open)(data.subarray(5));
             this.read = true;
             if (!m) return;
-            if (m.peer) this.hooks.peer(n, m.peer);
+            if (m.peer) this.hooks.peer(seq, m.peer);
             if (kind === 0) {
               this.note(m.els ?? []);
               for (const f of m.files ?? []) this.sentFiles.add(f.id);
@@ -175,9 +175,9 @@ export class Link {
             this.hooks.status('on');
             const all = this.hooks.all();
             this.send({ ...all, els: all.els?.filter(el => this.known.get(el.id) !== this.mark(el)) });
-          } else if (kind === 4) await this.compact(n);
-          else if (kind === 5) this.hooks.peer(n, null);
-          else if (kind === 6) this.hooks.people(n);
+          } else if (kind === 4) await this.compact(seq);
+          else if (kind === 5) this.hooks.peer(seq, null);
+          else if (kind === 6) this.hooks.people(seq);
         })
         .catch(() => {
           this.failed = true;

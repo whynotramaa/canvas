@@ -1,9 +1,9 @@
+import type { Icon } from '../icons';
 import { cap, label, toggle } from '../commands';
 import { editor } from '../app/world';
 import { COLORS, type Color } from '../look';
-import type { Icon } from '../icons';
 import { use, type Panel, type Picked, type Tool } from '../state';
-import { bend, drawn, G, STYLES, tip } from './glyphs';
+import { bend, drawn, Glyph, STYLES, tip } from './glyphs';
 import { Act, fire, Sep, Svg } from './parts';
 
 const TOOLS: ([string, Icon, Tool, string?] | null)[] = [
@@ -83,7 +83,7 @@ function LineButton({ p, open }: { p: Picked; open: boolean }) {
       onClick={() => toggle('style')}
     >
       {p.arrows ? (
-        <G>
+        <Glyph>
           {drawn(
             p.path === 'elbow'
               ? [
@@ -102,7 +102,7 @@ function LineButton({ p, open }: { p: Picked; open: boolean }) {
           )}
           {p.ends !== 'none' &&
             tip(p.path === 'curve' ? 48 : 49, p.path === 'elbow' ? 6 : p.path === 'curve' ? 5 : 12, 1)}
-        </G>
+        </Glyph>
       ) : (
         STYLES.find(s => s[0] === p.style)![2]
       )}

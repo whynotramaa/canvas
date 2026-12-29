@@ -1,5 +1,5 @@
-import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing';
 import type { Box, El } from './types';
+import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing';
 import { bounds, grow, overlaps, pad } from './geom';
 
 type Source = 'local' | 'remote' | 'load';

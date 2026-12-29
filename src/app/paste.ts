@@ -1,17 +1,17 @@
 import type { El, Pt } from '../types';
 import { bounds, union } from '../geom';
 import { copyOf, create, parse, takeImage } from '../files';
-import { stroke } from '../look';
+import { fontNumber, stroke } from '../look';
 import { settle } from '../text';
 import { add as addElements, reveal, withLabels } from '../editor/arrange';
 import { editor, files, images, pointerSpot, scene, view } from './world';
 import { fetchImages, keepFiles, usedFiles } from './media';
 
 export async function addImages(list: Blob[], at = pointerSpot()) {
-  const out: El[] = [];
+  const added: El[] = [];
   for (const blob of list) {
     const { file, image } = await takeImage(blob),
-      k = Math.min(
+      fit = Math.min(
         1,
         (view.w * 0.6) / view.z / (image.naturalWidth || 300),
         (view.h * 0.6) / view.z / (image.naturalHeight || 200),
@@ -19,25 +19,25 @@ export async function addImages(list: Blob[], at = pointerSpot()) {
     files.set(file.id, file);
     images.set(file.id, image);
     await keepFiles([file]);
-    const width = (image.naturalWidth || 300) * k,
-      height = (image.naturalHeight || 200) * k;
-    out.push(
+    const width = (image.naturalWidth || 300) * fit,
+      height = (image.naturalHeight || 200) * fit;
+    added.push(
       create('image', {
         fileId: file.id,
         status: 'saved',
         scale: [1, 1],
         crop: null,
-        x: at[0] - width / 2 + out.length * 24,
-        y: at[1] - height / 2 + out.length * 24,
+        x: at[0] - width / 2 + added.length * 24,
+        y: at[1] - height / 2 + added.length * 24,
         width,
         height,
         strokeColor: 'transparent',
       }),
     );
   }
-  addElements(editor, out);
+  addElements(editor, added);
   editor.pick('select');
-  scene.select(out.map(el => el.id));
+  scene.select(added.map(el => el.id));
 }
 function insert(els: El[], at: Pt) {
   const b = union(els.map(bounds));
@@ -49,7 +49,7 @@ export async function pasteText(text: string, at = pointerSpot()) {
   if (text.trim()) pastePlain(text, at);
 }
 async function pasteExcalidraw(text: string, at: Pt) {
-  let raw: any = null;
+  let raw: { type?: unknown; elements?: unknown } | null = null;
   try {
     raw = JSON.parse(text);
   } catch {}
@@ -75,14 +75,14 @@ async function pasteMermaid(text: string) {
 }
 function pastePlain(text: string, at: Pt) {
   const el = editor.style.base('text') as El,
-    n = editor.style.next,
-    t = {
+    next = editor.style.next,
+    block = {
       ...el,
       text,
       originalText: text.trimEnd(),
-      fontSize: n.size,
-      fontFamily: 5,
-      customData: { font: n.font },
+      fontSize: next.size,
+      fontFamily: fontNumber(next.font),
+      customData: { font: next.font },
       textAlign: 'left',
       verticalAlign: 'top',
       containerId: null,
@@ -90,11 +90,11 @@ function pastePlain(text: string, at: Pt) {
       autoResize: true,
       backgroundColor: 'transparent',
       opacity: 100,
-      strokeColor: stroke(n.color),
+      strokeColor: stroke(next.color),
       x: at[0],
       y: at[1],
     } as El;
-  const done = { ...t, ...settle(t) } as El;
+  const done = { ...block, ...settle(block) } as El;
   addElements(editor, [{ ...done, x: at[0] - done.width / 2, y: at[1] - done.height / 2 }]);
 }
 export function copyData() {

@@ -12,6 +12,8 @@ export async function site(dir = 'dist') {
     },
   });
 }
+type Arg = { value?: unknown; description?: string };
+type Reply = { error?: { message: string }; result: any };
 async function connect(base: string, url: string) {
   const tab = (await (await fetch(`${base}/json/new?${url}`, { method: 'PUT' })).json()) as {
       webSocketDebuggerUrl: string;
@@ -21,14 +23,14 @@ async function connect(base: string, url: string) {
     ws.onopen = r;
   });
   let id = 0;
-  const waiting = new Map<number, (m: any) => void>(),
+  const waiting = new Map<number, (m: Reply) => void>(),
     problems: string[] = [];
   ws.onmessage = e => {
     const m = JSON.parse(String(e.data));
     if (m.method === 'Runtime.exceptionThrown')
       problems.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
     if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error')
-      problems.push(m.params.args.map((a: any) => a.value ?? a.description).join(' '));
+      problems.push(m.params.args.map((a: Arg) => a.value ?? a.description).join(' '));
     waiting.get(m.id)?.(m);
   };
   const send = (method: string, params: object = {}) =>

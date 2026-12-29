@@ -7,7 +7,7 @@ import { baseline, LINE, widthIn } from './text';
 import { readAs } from './files';
 import { FACES } from './faces';
 
-const n = (v: unknown) => +Number(v).toFixed(2) || 0;
+const num = (v: unknown) => +Number(v).toFixed(2) || 0;
 const word = (s: unknown) => String(s).replace(/[^\w-]/g, '_');
 const colour = (c: unknown) =>
   typeof c === 'string' && /^(#[0-9a-f]+|[a-z]+|(rgb|hsl)a?\([\d\s.,%/+-]*(deg)?[\d\s.,%/+-]*\))$/i.test(c)
@@ -37,19 +37,19 @@ export async function png(els: El[], env: Env) {
 function textNodes(el: El, host: El | undefined, fonts: Set<string>) {
   const out: string[] = [];
   const font = String(fontOf(el)).replace(/[^\w -]/g, ''),
-    size = n(el.fontSize) || 20,
-    lh = n(el.lineHeight) || LINE,
+    size = num(el.fontSize) || 20,
+    lh = num(el.lineHeight) || LINE,
     align = el.textAlign ?? 'left',
     base = baseline(font, size, lh);
   fonts.add(font);
   if (!host && el.customData?.back)
     out.push(
-      `<rect x="-4" y="-2" width="${n(el.width + 8)}" height="${n(el.height + 4)}" rx="6" fill="${colour(css(el.customData.back))}"/>`,
+      `<rect x="-4" y="-2" width="${num(el.width + 8)}" height="${num(el.height + 4)}" rx="6" fill="${colour(css(el.customData.back))}"/>`,
     );
   (el.text ?? '').split('\n').forEach((t, i) => {
     const x = align === 'left' ? 0 : (el.width - widthIn(t, font, size)) * (align === 'center' ? 0.5 : 1);
     out.push(
-      `<text xml:space="preserve" x="${n(x)}" y="${n(i * size * lh + base)}" style="font:${safe(fontCss(font, size))}" fill="${colour(css(el.strokeColor))}">${safe(t)}</text>`,
+      `<text xml:space="preserve" x="${num(x)}" y="${num(i * size * lh + base)}" style="font:${safe(fontCss(font, size))}" fill="${colour(css(el.strokeColor))}">${safe(t)}</text>`,
     );
   });
   return out;
@@ -60,22 +60,22 @@ function imageNode(el: El, files: Map<string, FileData>) {
     [sx, sy] = el.scale ?? [1, 1];
   const flip =
     sx < 0 || sy < 0
-      ? ` transform="translate(${sx < 0 ? n(el.width) : 0} ${sy < 0 ? n(el.height) : 0}) scale(${n(sx)} ${n(sy)})"`
+      ? ` transform="translate(${sx < 0 ? num(el.width) : 0} ${sy < 0 ? num(el.height) : 0}) scale(${num(sx)} ${num(sy)})"`
       : '';
   if (f && c2)
-    return `<svg width="${n(el.width)}" height="${n(el.height)}" viewBox="${n(c2.x)} ${n(c2.y)} ${n(c2.width)} ${n(c2.height)}" preserveAspectRatio="none"><image href="${safe(f.dataURL)}" width="${n(c2.naturalWidth)}" height="${n(c2.naturalHeight)}" preserveAspectRatio="none"/></svg>`;
+    return `<svg width="${num(el.width)}" height="${num(el.height)}" viewBox="${num(c2.x)} ${num(c2.y)} ${num(c2.width)} ${num(c2.height)}" preserveAspectRatio="none"><image href="${safe(f.dataURL)}" width="${num(c2.naturalWidth)}" height="${num(c2.naturalHeight)}" preserveAspectRatio="none"/></svg>`;
   else if (f)
-    return `<image href="${safe(f.dataURL)}" width="${n(el.width)}" height="${n(el.height)}" preserveAspectRatio="none"${flip}/>`;
+    return `<image href="${safe(f.dataURL)}" width="${num(el.width)}" height="${num(el.height)}" preserveAspectRatio="none"${flip}/>`;
   return '';
 }
 const frameNode = (el: El) =>
-  `<rect width="${n(el.width)}" height="${n(el.height)}" rx="8" fill="${el.backgroundColor === 'transparent' ? 'none' : colour(css(el.backgroundColor))}" stroke="${line()}"/><text y="-7" font-family="system-ui" font-size="13" fill="${faint()}">${safe(String(el.name || 'Frame'))}</text>`;
+  `<rect width="${num(el.width)}" height="${num(el.height)}" rx="8" fill="${el.backgroundColor === 'transparent' ? 'none' : colour(css(el.backgroundColor))}" stroke="${line()}"/><text y="-7" font-family="system-ui" font-size="13" fill="${faint()}">${safe(String(el.name || 'Frame'))}</text>`;
 function inkNodes(el: El) {
   return ink(el, true, () => new PathText()).map(l => {
     const color = colour(css(l.back ? el.backgroundColor : el.strokeColor)),
-      alpha = l.alpha < 1 ? ` opacity="${n(l.alpha)}"` : '';
+      alpha = l.alpha < 1 ? ` opacity="${num(l.alpha)}"` : '';
     return l.width
-      ? `<path d="${l.path.d}" fill="none" stroke="${color}" stroke-width="${n(l.width)}" stroke-linecap="round" stroke-linejoin="round"${l.dash ? ` stroke-dasharray="${l.dash.map(n).join(' ')}"` : ''}${alpha}/>`
+      ? `<path d="${l.path.d}" fill="none" stroke="${color}" stroke-width="${num(l.width)}" stroke-linecap="round" stroke-linejoin="round"${l.dash ? ` stroke-dasharray="${l.dash.map(num).join(' ')}"` : ''}${alpha}/>`
       : `<path d="${l.path.d}" fill="${color}"${alpha}/>`;
   });
 }
@@ -85,7 +85,7 @@ function frameClip(el: El, env: Env, defs: Map<string, string>) {
   const id = 'f-' + word(frame.id);
   defs.set(
     id,
-    `<clipPath id="${id}"><rect x="${n(frame.x)}" y="${n(frame.y)}" width="${n(frame.width)}" height="${n(frame.height)}" rx="8"/></clipPath>`,
+    `<clipPath id="${id}"><rect x="${num(frame.x)}" y="${num(frame.y)}" width="${num(frame.width)}" height="${num(frame.height)}" rx="8"/></clipPath>`,
   );
   return id;
 }
@@ -97,13 +97,13 @@ function labelClip(el: El, box: Box, env: Env, defs: Map<string, string>) {
     h = box[3] - box[1];
   defs.set(
     id,
-    `<clipPath id="${id}"><path clip-rule="evenodd" d="M${n(box[0])} ${n(box[1])}h${n(r)}v${n(h)}h${n(-r)}ZM${n(label.x - 6)} ${n(label.y - 1)}h${n(label.width + 12)}v${n(label.height + 2)}h${n(-label.width - 12)}Z"/></clipPath>`,
+    `<clipPath id="${id}"><path clip-rule="evenodd" d="M${num(box[0])} ${num(box[1])}h${num(r)}v${num(h)}h${num(-r)}ZM${num(label.x - 6)} ${num(label.y - 1)}h${num(label.width + 12)}v${num(label.height + 2)}h${num(-label.width - 12)}Z"/></clipPath>`,
   );
   return id;
 }
 function elementNode(el: El, env: Env, files: Map<string, FileData>, fonts: Set<string>) {
   const c = center(el),
-    turn = el.angle ? ` rotate(${n((el.angle * 180) / Math.PI)} ${n(c[0] - el.x)} ${n(c[1] - el.y)})` : '';
+    turn = el.angle ? ` rotate(${num((el.angle * 180) / Math.PI)} ${num(c[0] - el.x)} ${num(c[1] - el.y)})` : '';
   const host = el.containerId ? env.get(el.containerId) : undefined;
   const body =
     el.type === 'text'
@@ -113,7 +113,7 @@ function elementNode(el: El, env: Env, files: Map<string, FileData>, fonts: Set<
         : el.type === 'frame'
           ? [frameNode(el)]
           : inkNodes(el);
-  return `<g transform="translate(${n(el.x)} ${n(el.y)})${turn}"${el.opacity < 100 ? ` opacity="${n(el.opacity / 100)}"` : ''}>${body.join('')}</g>`;
+  return `<g transform="translate(${num(el.x)} ${num(el.y)})${turn}"${el.opacity < 100 ? ` opacity="${num(el.opacity / 100)}"` : ''}>${body.join('')}</g>`;
 }
 const faces = (fonts: Set<string>) =>
   Promise.all(
@@ -142,7 +142,7 @@ export async function svg(els: El[], env: Env, files: Map<string, FileData>) {
     style = (await faces(fonts)).join('');
   return new Blob(
     [
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${n(x)} ${n(y)} ${n(r - x)} ${n(b - y)}" width="${n(r - x)}" height="${n(b - y)}"><defs><style>${style}</style>${[...defs.values()].join('')}</defs><rect x="${n(x)}" y="${n(y)}" width="100%" height="100%" fill="${colour(env.background)}"/>${out.join('')}</svg>`,
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${num(x)} ${num(y)} ${num(r - x)} ${num(b - y)}" width="${num(r - x)}" height="${num(b - y)}"><defs><style>${style}</style>${[...defs.values()].join('')}</defs><rect x="${num(x)}" y="${num(y)}" width="100%" height="100%" fill="${colour(env.background)}"/>${out.join('')}</svg>`,
     ],
     { type: 'image/svg+xml' },
   );

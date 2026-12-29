@@ -18,7 +18,7 @@ export interface Page {
   room?: Room;
   view?: [number, number, number];
   words?: string;
-  rest?: Record<string, any>;
+  rest?: Record<string, unknown>;
 }
 export interface Version {
   id: string;
@@ -42,28 +42,28 @@ const done = (t: IDBTransaction) =>
 let db: Promise<IDBDatabase> | null = null;
 const open = () =>
   (db ??= new Promise((ok, no) => {
-    const q = indexedDB.open('canvas', 1);
-    q.onupgradeneeded = () => {
-      const d = q.result;
+    const request = indexedDB.open('canvas', 1);
+    request.onupgradeneeded = () => {
+      const d = request.result;
       d.createObjectStore('pages', { keyPath: 'id' });
       d.createObjectStore('elements');
       d.createObjectStore('files', { keyPath: 'id' });
       d.createObjectStore('thumbnails');
       d.createObjectStore('versions', { keyPath: 'id' }).createIndex('page', 'page');
     };
-    q.onsuccess = () => {
-      q.result.onversionchange = () => {
-        q.result.close();
+    request.onsuccess = () => {
+      request.result.onversionchange = () => {
+        request.result.close();
         db = null;
       };
-      q.result.onclose = () => {
+      request.result.onclose = () => {
         db = null;
       };
-      ok(q.result);
+      ok(request.result);
     };
-    q.onerror = () => {
+    request.onerror = () => {
       db = null;
-      no(q.error);
+      no(request.error);
     };
   }));
 const tx = async (names: Name | Name[], mode: IDBTransactionMode = 'readonly') => {
@@ -91,16 +91,16 @@ export async function savePage(page: Page) {
 export const elements = async (id: string) =>
   wait((await tx('elements')).objectStore('elements').getAll(span(id)) as IDBRequest<El[]>);
 export async function saveElements(page: string, els: El[]) {
-  const t = await tx('elements', 'readwrite'),
-    s = t.objectStore('elements');
+  const transaction = await tx('elements', 'readwrite'),
+    store = transaction.objectStore('elements');
   for (const el of els) {
     const key = [page, el.id],
-      q = s.get(key);
-    q.onsuccess = () => {
-      if (!q.result || newer(el, q.result)) s.put(el, key);
+      held = store.get(key);
+    held.onsuccess = () => {
+      if (!held.result || newer(el, held.result)) store.put(el, key);
     };
   }
-  await done(t);
+  await done(transaction);
   channel.postMessage({ page, els } satisfies News);
 }
 export async function file(id: string) {
@@ -127,31 +127,51 @@ export const versions = async (page: string) =>
     (a, b) => b.at - a.at,
   );
 export async function saveVersion(v: Version) {
-  const t = await tx('versions', 'readwrite'),
-    s = t.objectStore('versions'),
-    q = s.index('page').getAllKeys(v.page);
-  q.onsuccess = () => {
-    for (const key of q.result.sort().slice(0, Math.max(0, q.result.length - 39))) s.delete(key);
-    s.put(v);
+  const transaction = await tx('versions', 'readwrite'),
+    store = transaction.objectStore('versions'),
+    keys = store.index('page').getAllKeys(v.page);
+  keys.onsuccess = () => {
+    for (const key of keys.result.sort().slice(0, Math.max(0, keys.result.length - 39))) store.delete(key);
+    store.put(v);
   };
-  await done(t);
+  await done(transaction);
+}
+const each = <T>(walk: IDBRequest<IDBCursorWithValue | null>, visit: (value: T, at: IDBCursorWithValue) => void) =>
+  new Promise<void>((ok, no) => {
+    walk.onsuccess = () => {
+      const at = walk.result;
+      if (!at) return ok();
+      visit(at.value as T, at);
+      at.continue();
+    };
+    walk.onerror = () => no(walk.error);
+  });
+async function purge(transaction: IDBTransaction, page: string) {
+  transaction.objectStore('pages').delete(page);
+  transaction.objectStore('elements').delete(span(page));
+  transaction.objectStore('thumbnails').delete(IDBKeyRange.bound(page, page + '\uffff'));
+  const history = transaction.objectStore('versions');
+  for (const key of await wait(history.index('page').getAllKeys(page))) history.delete(key);
+}
+async function dropUnusedFiles(transaction: IDBTransaction) {
+  const used = new Set<string>(),
+    note = (el: El) => {
+      if (el.fileId) used.add(el.fileId);
+    },
+    before = Date.now() - DAY;
+  await each<El>(transaction.objectStore('elements').openCursor(), note);
+  await each<Version>(transaction.objectStore('versions').openCursor(), version => version.elements.forEach(note));
+  await each<FileData>(transaction.objectStore('files').openCursor(), (kept, at) => {
+    if (kept.created < before && !used.has(kept.id)) at.delete();
+  });
 }
 export async function clean() {
   const old = (await pages()).filter(p => p.deleted && p.deleted < Date.now() - 30 * DAY);
-  for (const { id } of old) {
-    const t = await tx(['pages', 'elements', 'thumbnails', 'versions'], 'readwrite');
-    t.objectStore('pages').delete(id);
-    t.objectStore('elements').delete(span(id));
-    t.objectStore('thumbnails').delete(IDBKeyRange.bound(id, id + '\uffff'));
-    const q = t.objectStore('versions').index('page').openKeyCursor(IDBKeyRange.only(id));
-    q.onsuccess = () => {
-      if (q.result) {
-        t.objectStore('versions').delete(q.result.primaryKey);
-        q.result.continue();
-      }
-    };
-    await done(t);
-  }
+  if (!old.length) return;
+  const transaction = await tx(['pages', 'elements', 'files', 'thumbnails', 'versions'], 'readwrite');
+  for (const { id } of old) await purge(transaction, id);
+  await dropUnusedFiles(transaction);
+  await done(transaction);
 }
 export const versionTimes = async (page: string) =>
   (await wait((await tx('versions')).objectStore('versions').index('page').getAllKeys(page))).map(k =>

@@ -1,9 +1,9 @@
+import type { Box, El, Pt } from './types';
 import { expect, test } from 'bun:test';
 import { merge, withIndexes } from './scene';
 import { route, type Port } from './route';
 import { opener, keyFrom, Link, seal, secret, type Hooks, type Message } from './sync';
 import { create } from './files';
-import type { Box, El, Pt } from './types';
 
 const el = (id: string, version: number, versionNonce = 0) => ({ id, version, versionNonce }) as El;
 const side = (box: Box, s: 0 | 1 | 2 | 3): Port => ({
