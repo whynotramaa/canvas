@@ -58,6 +58,17 @@ Haffer, Matter, Apple Garamond and Behind The Nineties load from the computer, n
 - One icon has one meaning. Never use a sparkles icon.
 - Toolbar buttons show the icon alone. The tooltip gives the name and the key.
 
+## Tooltips
+
+Every icon button has a tooltip from `src/ui/tips.tsx`. Never use the browser's `title`.
+
+- It is a small card with the name, then the key in a gray outline. It has the same thin border as other cards and no arrow, shadow or animation.
+- The first one waits 500ms. After that they are warm, so the next one opens at once until none has been open for 400ms.
+- It opens below a control in the top half of the window and above one in the bottom half, and stays 8px inside the edges.
+- Keyboard focus opens it too. A click, a key or scrolling closes it. Touch never opens it.
+
+To add one, spread `hint(name, keys)` on the control.
+
 ## Buttons and corners
 
 - **Share** and **New page** are flat black pills. The active tool is a flat black tile.
@@ -84,7 +95,7 @@ A file may use a line style that is not in this table, such as a dotted line. Ca
 - A selection is a fine dotted outline, 4px outside the shape, with a 4px dot on each corner. It has no solid frame and no ring handles. New text starts at 16px.
 - Every card in the top and bottom bars is 48px tall, and its content is centred.
 - Selection, focus and the text cursor use the ink colour, which is black in light mode and white in dark mode. The interface has no accent colour.
-- Text shows only a blinking cursor while you type. The selection outline is hidden until you finish.
+- Text shows only a blinking cursor while you type. There is no box or background behind it, and opening text puts the cursor at the end without selecting it. The selection outline is hidden until you finish.
 - **Back to content** appears above the toolbar when no shape is in view.
 - Text is at least 4.5:1 against its background, including coloured text on its matching fill.
 - Dark mode has its own values. It is not an inverted light mode.
@@ -101,7 +112,7 @@ The selection, frame names and comment pins use whichever ink reads better on th
 
 ## Keyboard
 
-Every drawing and editing action has a shortcut of one or two keys. File actions are in the menu. The groups follow one rule:
+Every drawing and editing action has a shortcut of one or two keys. A few less common ones use three, where Excalidraw does. File actions are in the menu. The groups follow one rule:
 
 - The first letter of a tool picks it, as in Excalidraw. `V` is select and `O` is ellipse. The numbers work too.
 - `Shift` and a number pick a colour, in the order the colours appear.
@@ -110,7 +121,7 @@ Every drawing and editing action has a shortcut of one or two keys. File actions
 
 No button, menu or search row shows its shortcut. The key is in the tooltip, and `?` opens the full list. In a menu, use the arrow keys and `Enter`.
 
-Nothing needs a mouse except freehand drawing, erasing, joining two shapes that already exist and choosing several shapes one by one. Pick a tool and press `Enter` to place a shape in the middle of the view. `Tab` moves through the shapes, then on to the buttons. `Esc` returns to the drawing. `Ctrl` + `Shift` and an arrow key resize a shape.
+Nothing needs a mouse except freehand drawing, erasing, joining two shapes that already exist and choosing several shapes one by one. Pick a tool and press `Enter` to place a shape in the middle of the view. `Tab` moves through the shapes, then on to the buttons. `Esc` returns to the drawing. `Ctrl` + `Shift` and an arrow key resize one shape, or line up the edges of several.
 
 Do not use these keys, because browsers need them:
 
@@ -119,6 +130,8 @@ Do not use these keys, because browsers need them:
 - `Ctrl` with a number, L, N, R, T or W.
 
 `Ctrl` + `D` and `Ctrl` + `G` replace a browser shortcut while the canvas has focus, as they do in Excalidraw. Read letters and numbers by key position, so `Alt` works on a Mac. Test the full list in Chrome, Firefox and Safari in stage 1.
+
+While `Ctrl` is held, every arrow press adds one more shape to the one you started from, and the new shapes spread out evenly. Another direction starts another set. Letting go selects the first new shape, and one undo removes them all. `Alt` + `Arrow` follows the arrows, then moves between shapes joined to the same one.
 
 Repeat `Alt` + `W`, `A`, `R` or `X` to move to the next font in that group. While you type text, only shortcuts with `Ctrl` or `Alt` work.
 
@@ -187,16 +200,29 @@ Repeat `Alt` + `W`, `A`, `R` or `X` to move to the next font in that group. Whil
 | Copy | `Ctrl` + `C` |
 | Paste | `Ctrl` + `V` |
 | Duplicate | `Ctrl` + `D` |
+| Copy by dragging | `Alt` + drag |
+| Copy style | `Ctrl` + `Alt` + `C` |
+| Paste style | `Ctrl` + `Alt` + `V` |
 | Group or ungroup | `Ctrl` + `G` |
-| Select all | `Ctrl` + `A` |
-| Delete | `Delete` |
-| Next shape | `Tab` |
-| Add a joined shape | `Ctrl` + `Arrow` |
-| Tidy | `Alt` + `Z` |
+| Resize | `Ctrl` + `Shift` + `Arrow` |
 | Put in a frame | `Alt` + `G` |
 | Bring to front | `Alt` + `]` |
 | Send to back | `Alt` + `[` |
+| Select all | `Ctrl` + `A` |
+| Delete | `Delete` |
 | More | `Alt` + `Y` |
+
+### Flowcharts
+
+| Action | Keys |
+|---|---|
+| Next shape | `Tab` |
+| Add a joined shape | `Ctrl` + `Arrow` |
+| Add several from one shape | Hold `Ctrl`, press `Arrow` again |
+| Go to a joined shape | `Alt` + `Arrow` |
+| Change shape | `C` |
+| Line up several | `Ctrl` + `Shift` + `Arrow` |
+| Tidy | `Alt` + `Z` |
 
 ### Pages and view
 

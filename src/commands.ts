@@ -6,9 +6,9 @@ import { chosen, overview } from './app/overview';
 import { newPage, removePage, step } from './app/pages';
 import { flipTheme } from './app/theme';
 import { editor } from './app/world';
-import { copyHere, cycle, group, selectAll, sprout } from './editor/arrange';
+import { copyHere, cycle, group, reshape, selectAll, sprout } from './editor/arrange';
 import { COLORS, fontsHere, type Color } from './look';
-import { get, set, type Panel, type Tool } from './state';
+import { get, say, set, type Panel, type Tool } from './state';
 export interface Shortcut {
   name: string;
   keys: string;
@@ -21,8 +21,8 @@ export interface Command extends Shortcut {
   find?: string;
   also?: string;
 }
-type Section = 'Tools' | 'Colours' | 'Lines' | 'Text' | 'Edit' | 'Pages and view';
-export const SECTIONS: Section[] = ['Tools', 'Colours', 'Lines', 'Text', 'Edit', 'Pages and view'];
+type Section = 'Tools' | 'Colours' | 'Lines' | 'Text' | 'Edit' | 'Flowcharts' | 'Pages and view';
+export const SECTIONS: Section[] = ['Tools', 'Colours', 'Lines', 'Text', 'Edit', 'Flowcharts', 'Pages and view'];
 const page = () => get().mode === 'page',
   some = () => page() && !!get().picked,
   wall = () => get().mode === 'overview';
@@ -167,6 +167,25 @@ export const COMMANDS: (Command | Shortcut)[] = [
   { name: 'Copy', keys: 'Ctrl C', section: 'Edit' },
   { name: 'Paste', keys: 'Ctrl V', section: 'Edit' },
   { name: 'Duplicate', keys: 'Ctrl D', section: 'Edit', when: some, run: () => copyHere(editor, 20, 20) },
+  { name: 'Copy by dragging', keys: 'Alt Drag', section: 'Edit' },
+  {
+    name: 'Copy style',
+    keys: 'Ctrl Alt C',
+    section: 'Edit',
+    when: some,
+    run: () => {
+      if (editor.style.copyStyle()) say('Style copied.');
+    },
+  },
+  {
+    name: 'Paste style',
+    keys: 'Ctrl Alt V',
+    section: 'Edit',
+    when: some,
+    run: () => {
+      if (!editor.style.pasteStyle()) say('Copy a style first.');
+    },
+  },
   { name: 'Group or ungroup', keys: 'Ctrl G', section: 'Edit', when: some, run: () => group(editor) },
   {
     name: 'Select all',
@@ -178,10 +197,27 @@ export const COMMANDS: (Command | Shortcut)[] = [
     },
   },
   { name: 'Delete', keys: 'Delete', section: 'Edit', when: () => some() || wall(), run: () => erase() },
-  { name: 'Next shape', keys: 'Tab', section: 'Edit', when: page, run: () => cycle(editor, 1) },
-  { name: 'Add a joined shape', keys: 'Ctrl Arrow', section: 'Edit', when: some, run: () => sprout(editor, 1, 0) },
+  { name: 'Next shape', keys: 'Tab', section: 'Flowcharts', when: page, run: () => cycle(editor, 1) },
+  {
+    name: 'Add a joined shape',
+    keys: 'Ctrl Arrow',
+    section: 'Flowcharts',
+    when: some,
+    run: () => sprout(editor, 1, 0),
+  },
+  { name: 'Add several', keys: 'Ctrl Arrow Arrow', section: 'Flowcharts' },
+  { name: 'Go to a joined shape', keys: 'Alt Arrow', section: 'Flowcharts' },
+  {
+    name: 'Change shape',
+    keys: 'C',
+    section: 'Flowcharts',
+    find: 'Change shape to diamond ellipse rectangle',
+    when: () => page() && !!get().picked?.shaped,
+    run: () => reshape(editor),
+  },
   { name: 'Resize', keys: 'Ctrl Shift Arrow', section: 'Edit' },
-  { name: 'Tidy', keys: 'Alt Z', section: 'Edit', when: () => page() || wall(), run: () => arrange() },
+  { name: 'Line up several', keys: 'Ctrl Shift Arrow', section: 'Flowcharts' },
+  { name: 'Tidy', keys: 'Alt Z', section: 'Flowcharts', when: () => page() || wall(), run: () => arrange() },
   { name: 'More', keys: 'Alt Y', section: 'Edit', when: some, run: () => toggle('more') },
   { name: 'All pages', keys: '`', section: 'Pages and view', run: () => overview() },
   { name: 'New page', keys: 'Alt N', section: 'Pages and view', run: () => newPage() },

@@ -206,6 +206,26 @@ kbd {
   border: 1px solid var(--line);
   border-radius: 7px;
 }
+.tip {
+  position: fixed;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  white-space: nowrap;
+  pointer-events: none !important;
+}
+.tip:has(.kk) {
+  padding-right: 4px;
+}
+.tip .kk kbd {
+  border-radius: 6px;
+  font-weight: 400;
+  color: var(--muted);
+}
 .blank {
   position: absolute;
   top: 45%;

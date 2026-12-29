@@ -1,8 +1,9 @@
 import { useEffect, useRef, type KeyboardEvent as Key, type ReactNode } from 'react';
 import { editor, run as guard } from '../app/world';
-import { ARROWS, byName, label, type Command } from '../commands';
+import { ARROWS, byName, type Command } from '../commands';
 import { ICONS, type Icon } from '../icons';
 import { get, set } from '../state';
+import { hint } from './tips';
 
 export const Svg = ({ name }: { name: Icon }) => (
   <svg className="i" viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[name] }} />
@@ -31,7 +32,7 @@ export function Act({
       aria-label={name}
       aria-pressed={on}
       aria-expanded={open}
-      title={c.keys ? `${name} (${label(c.keys)})` : name}
+      {...hint(name, c.keys)}
       onClick={fire(name)}
     >
       <Svg name={icon} />
@@ -129,7 +130,7 @@ export function Row<T>({
             key={l}
             className={'o' + (v === value ? ' on' : '')}
             aria-label={l}
-            title={l}
+            {...hint(l)}
             aria-pressed={v === value}
             onClick={() => pick(v)}
           >

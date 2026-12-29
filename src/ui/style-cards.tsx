@@ -21,6 +21,7 @@ import { use } from '../state';
 import { SIZES } from '../text';
 import { ENDS, FILLS, PATHS, SLOPS, STYLES, WIDE } from './glyphs';
 import { Card, Row, Svg } from './parts';
+import { hint } from './tips';
 
 const PALES = COLORS.slice(1).map((c): [string, string] => [fill(c), cap(c)]);
 function Backs({
@@ -45,7 +46,7 @@ function Backs({
             key={hex}
             className={'back' + (hex === value ? ' on' : '')}
             aria-label={text}
-            title={text}
+            {...hint(text)}
             aria-pressed={hex === value}
             onClick={() => pick(hex)}
           >
@@ -55,7 +56,7 @@ function Backs({
             />
           </button>
         ))}
-        <label className={'back own' + (own ? ' on' : '')} title="Your own colour">
+        <label className={'back own' + (own ? ' on' : '')} {...hint('Your own colour')}>
           <i style={own ? { background: css(value) } : undefined}>{!own && <Svg name="plus" />}</i>
           <input
             key={css(value)}

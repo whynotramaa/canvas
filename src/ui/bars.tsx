@@ -1,10 +1,11 @@
 import type { Icon } from '../icons';
-import { cap, label, toggle } from '../commands';
+import { cap, toggle } from '../commands';
 import { editor } from '../app/world';
 import { COLORS, type Color } from '../look';
 import { use, type Panel, type Picked, type Tool } from '../state';
 import { bend, drawn, Glyph, STYLES, tip } from './glyphs';
 import { Act, fire, Sep, Svg } from './parts';
+import { hint } from './tips';
 
 const TOOLS: ([string, Icon, Tool, string?] | null)[] = [
   ['Select', 'select', 'select'],
@@ -50,7 +51,7 @@ function Colours({ color }: { color: Color | null }) {
           className={'c' + (c === color ? ' on' : '')}
           aria-pressed={c === color}
           aria-label={c}
-          title={`${cap(c)} (${label('Shift')} ${i + 1})`}
+          {...hint(cap(c), `Shift ${i + 1}`)}
           onClick={() => editor.style.setColor(c)}
         >
           <i style={{ background: `var(--d-${c})` }} />
@@ -59,12 +60,12 @@ function Colours({ color }: { color: Color | null }) {
     </div>
   );
 }
-function PanelButton(props: { open: boolean; panel: Panel; name: string; title: string; icon: Icon }) {
+function PanelButton(props: { open: boolean; panel: Panel; name: string; keys: string; icon: Icon }) {
   return (
     <button
       className={'b' + (props.open ? ' open' : '')}
       aria-label={props.name}
-      title={props.title}
+      {...hint(props.name, props.keys)}
       aria-expanded={props.open}
       onClick={() => toggle(props.panel)}
     >
@@ -79,7 +80,7 @@ function LineButton({ p, open }: { p: Picked; open: boolean }) {
       className={'b lab' + (open ? ' open' : '')}
       aria-expanded={open}
       aria-label="Line style"
-      title={`Line style (${label('Alt L')})`}
+      {...hint('Line style', 'Alt L')}
       onClick={() => toggle('style')}
     >
       {p.arrows ? (
@@ -124,19 +125,13 @@ export function Selection() {
       )}
       {p.kind === 'line' && <LineButton p={p} open={panel === 'style'} />}
       {p.fillable && p.kind !== 'line' && (
-        <PanelButton
-          panel="style"
-          open={panel === 'style'}
-          name="Background and line"
-          title="Background and line (B)"
-          icon="fill"
-        />
+        <PanelButton panel="style" open={panel === 'style'} name="Background and line" keys="B" icon="fill" />
       )}
       {(p.kind === 'text' || (p.kind === 'shape' && p.words)) && (
-        <PanelButton panel="font" open={panel === 'font'} name="Font" title={`Font (${label('Alt W')})`} icon="font" />
+        <PanelButton panel="font" open={panel === 'font'} name="Font" keys="Alt W" icon="font" />
       )}
       {(p.kind !== 'image' || p.fillable) && <Sep />}
-      <PanelButton panel="more" open={panel === 'more'} name="More" title={`More (${label('Alt Y')})`} icon="more" />
+      <PanelButton panel="more" open={panel === 'more'} name="More" keys="Alt Y" icon="more" />
     </div>
   );
 }
@@ -146,7 +141,7 @@ export function Zoom() {
   return (
     <div className="card tray corner right wide">
       <Act name="Zoom out" icon="minus" cls="near" />
-      <button className="b zoom" title={`Actual size (${label('Shift 9')})`} onClick={fire('Actual size')}>
+      <button className="b zoom" {...hint('Actual size', 'Shift 9')} onClick={fire('Actual size')}>
         {Math.round(zoom * 100)}%
       </button>
       <Act name="Zoom in" icon="plus" cls="near" />

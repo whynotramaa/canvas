@@ -2,7 +2,7 @@ import { restore } from './app/history';
 import { back, walk } from './app/navigate';
 import { enter } from './app/overview';
 import { editor, run } from './app/world';
-import { cycle, insert, nudge, sprout, stretch } from './editor/arrange';
+import { align, branch, cycle, endBranch, hop, insert, nudge, stretch } from './editor/arrange';
 import { ARROWS, byName, COMMANDS, runs, type Command } from './commands';
 import { get } from './state';
 
@@ -39,14 +39,21 @@ const go = (c: Command, e: KeyboardEvent) => {
   return true;
 };
 function arrowKey(e: KeyboardEvent, [dx, dy]: [number, number], ctrl: boolean) {
-  if (e.altKey) return;
+  if (e.altKey) {
+    if (ctrl || !page() || !get().picked || (e.target as HTMLElement).matches?.('input, textarea')) return;
+    e.preventDefault();
+    hop(editor, dx, dy);
+    return;
+  }
   e.preventDefault();
   const far = e.shiftKey ? 5 : 1;
   if (!page()) {
     if (get().mode !== 'preview') walk(dx, dy);
-  } else if (ctrl && e.shiftKey) stretch(editor, dx, dy);
-  else if (ctrl) sprout(editor, dx, dy);
-  else if (get().picked) nudge(editor, dx * far, dy * far);
+  } else if (ctrl && e.shiftKey) {
+    if (!align(editor, dx, dy)) stretch(editor, dx, dy);
+  } else if (ctrl) {
+    if (!e.repeat) branch(editor, dx, dy);
+  } else if (get().picked) nudge(editor, dx * far, dy * far);
   else editor.view.pan(dx * 60, dy * 60);
 }
 function enterOverview(e: KeyboardEvent) {
@@ -94,6 +101,7 @@ function passes(e: KeyboardEvent, target: HTMLElement, ctrl: boolean) {
   return onPage || !(e.key === 'Enter' || e.key === ' ' || e.key === 'Tab');
 }
 function keydown(e: KeyboardEvent) {
+  if (!ARROWS[e.key] && !['Control', 'Meta'].includes(e.key)) endBranch(editor);
   const target = e.target as HTMLElement,
     ctrl = e.ctrlKey || e.metaKey,
     mods = [ctrl && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift'].filter(Boolean).join(' ');
@@ -137,7 +145,12 @@ export function listen() {
   window.addEventListener('keydown', keydown);
   window.addEventListener('keyup', e => {
     if (e.key === 'Alt') e.preventDefault();
+    if (e.key === 'Control' || e.key === 'Meta') endBranch(editor);
     if (e.code === 'Space') editor.hold(false);
   });
-  window.addEventListener('blur', () => editor.hold(false));
+  window.addEventListener('blur', () => {
+    editor.hold(false);
+    endBranch(editor);
+  });
+  window.addEventListener('pointerdown', () => endBranch(editor), true);
 }

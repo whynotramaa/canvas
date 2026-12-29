@@ -2,10 +2,11 @@ import { restore } from '../app/history';
 import { back } from '../app/navigate';
 import { showTag } from '../app/overview';
 import { run } from '../app/world';
-import { label, toggle } from '../commands';
+import { toggle } from '../commands';
 import { use } from '../state';
 import { Undo } from './bars';
 import { Act, fire, Sep, Svg } from './parts';
+import { hint } from './tips';
 
 function Title() {
   const mode = use(s => s.mode),
@@ -16,7 +17,7 @@ function Title() {
   return (
     <div className="card tray">
       {mode === 'history' || mode === 'preview' ? (
-        <button className="b" aria-label="Back" title="Back (Esc)" onClick={() => run(back)}>
+        <button className="b" aria-label="Back" {...hint('Back', 'Esc')} onClick={() => run(back)}>
           <Svg name="back" />
         </button>
       ) : (
@@ -24,7 +25,7 @@ function Title() {
       )}
       <Sep />
       {page ? (
-        <button className="name" title={`All pages (\`)`} onClick={fire('All pages')}>
+        <button className="name" {...hint('All pages', '`')} onClick={fire('All pages')}>
           <Svg name="pages" />
           <span>{name}</span>
         </button>
@@ -34,7 +35,7 @@ function Title() {
         </h1>
       )}
       {tag && (
-        <button className="b text tagged" title="Show all pages" onClick={() => showTag(null)}>
+        <button className="b text tagged" {...hint('Show all pages')} onClick={() => showTag(null)}>
           #{tag}
         </button>
       )}
@@ -50,7 +51,7 @@ function ShareButton() {
     <button
       className="share"
       aria-expanded={panel === 'share'}
-      title={`Share (${label('Alt U')})`}
+      {...hint('Share', 'Alt U')}
       onClick={() => toggle('share')}
     >
       {state ?? (shared === 'lost' ? 'Reconnecting' : 'Share')}
@@ -67,7 +68,7 @@ export function Head() {
       <div className="grow" />
       {(page || mode === 'overview') && <Undo cls="phone pair" />}
       {mode === 'overview' && (
-        <button className="card b text wide" title={`Tidy (${label('Alt Z')})`} onClick={fire('Tidy')}>
+        <button className="card b text wide" {...hint('Tidy', 'Alt Z')} onClick={fire('Tidy')}>
           Tidy
         </button>
       )}

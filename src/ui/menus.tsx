@@ -106,8 +106,8 @@ export function Keys() {
                   <dd className="kk">
                     {label(c.keys)
                       .split(' ')
-                      .map(k => (
-                        <kbd key={k}>{k}</kbd>
+                      .map((k, i) => (
+                        <kbd key={i}>{k}</kbd>
                       ))}
                     {'also' in c && c.also && (
                       <>

@@ -55,6 +55,8 @@ export class Styling {
     size: 16,
   };
 
+  private copied: { from: El; words?: El } | null = null;
+
   constructor(private ed: Editor) {
     try {
       Object.assign(this.next, JSON.parse(localStorage.getItem('canvas-next') ?? '{}'));
@@ -221,6 +223,53 @@ export class Styling {
           }
         : null,
     );
+  }
+  copyStyle() {
+    const els = this.ed.scene.picked(),
+      from = els.find(this.drawn) ?? els.find(el => el.type === 'text');
+    if (from) this.copied = { from, words: from.type === 'text' ? from : this.ed.label(from) };
+    return !!from;
+  }
+  pasteStyle() {
+    if (!this.copied) return false;
+    const { from, words } = this.copied,
+      color = words?.strokeColor ?? from.customData?.was ?? from.strokeColor;
+    this.ed.scene.begin();
+    if (this.drawn(from))
+      this.look(el => {
+        if (!this.drawn(el)) return null;
+        const { marker: _m, was: _w, wobble: _o, ...rest } = el.customData ?? {},
+          { marker, was, wobble } = from.customData ?? {};
+        return {
+          strokeColor: from.strokeColor,
+          strokeWidth: from.strokeWidth,
+          strokeStyle: from.strokeStyle,
+          roughness: from.roughness,
+          opacity: from.opacity,
+          customData: {
+            ...rest,
+            ...(marker && { marker }),
+            ...(was && { was }),
+            ...(wobble != null && { wobble }),
+          },
+          ...(this.fills(from) &&
+            this.fills(el) && { backgroundColor: from.backgroundColor, fillStyle: from.fillStyle }),
+          ...(isShape(from) && isShape(el) && { roundness: from.roundness }),
+        };
+      });
+    this.look(
+      el => ({
+        strokeColor: color,
+        ...(words && {
+          fontSize: words.fontSize,
+          fontFamily: words.fontFamily,
+          customData: { ...el.customData, font: fontOf(words) },
+        }),
+      }),
+      true,
+    );
+    this.ed.scene.end();
+    return true;
   }
   setFont(font: string) {
     this.keep({ font });

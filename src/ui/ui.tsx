@@ -7,6 +7,7 @@ import { fire } from './parts';
 import { Search } from './search';
 import { Share } from './share';
 import { FontCard, PaperCard, StyleCard } from './style-cards';
+import { Tips } from './tips';
 
 function Blank({ page }: { page: boolean }) {
   return (
@@ -98,6 +99,7 @@ export function Ui() {
       <Zoom />
       <Panels page={page} />
       <Notice />
+      <Tips />
     </div>
   );
 }
