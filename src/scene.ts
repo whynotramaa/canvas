@@ -150,7 +150,8 @@ export class Scene {
   private apply(els: El[], source: Source) {
     const dirty: Box[] = [];
     let sort = false,
-      drop = false;
+      drop = false,
+      unpicked = false;
     let last = this.order.length ? this.byId.get(this.order.at(-1)!)!.index : '';
     for (const el of els) {
       const old = this.get(el.id);
@@ -182,7 +183,7 @@ export class Scene {
         this.place(el.id, null);
         this.box.delete(el.id);
         this.rank.delete(el.id);
-        if (this.selected.delete(el.id)) this.onSelect();
+        if (this.selected.delete(el.id)) unpicked = true;
         drop = true;
       }
     }
@@ -194,6 +195,7 @@ export class Scene {
       this.order.forEach((id, i) => this.rank.set(id, i));
       this.top = this.order.length;
     }
+    if (unpicked) this.onSelect();
     this.onChange(dirty, els, source);
   }
 
