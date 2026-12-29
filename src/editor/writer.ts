@@ -109,7 +109,6 @@ export class Writer {
     this.box.style.display = 'block';
     this.place();
     this.box.focus({ preventScroll: true });
-    if (!fresh) this.box.select();
     void document.fonts.load(fontCss(fontOf(el), 20)).then(
       () => {
         if (this.edit?.id === el.id) this.typed();

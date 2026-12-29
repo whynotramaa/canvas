@@ -126,6 +126,7 @@ button {
   margin: 0;
   padding: 0;
   border: 0;
+  background: none;
   outline: none;
   resize: none;
   overflow: hidden;
