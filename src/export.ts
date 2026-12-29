@@ -13,7 +13,8 @@ const colour = (c: unknown) =>
   typeof c === 'string' && /^(#[0-9a-f]+|[a-z]+|(rgb|hsl)a?\([\d\s.,%/+-]*(deg)?[\d\s.,%/+-]*\))$/i.test(c)
     ? c
     : 'transparent';
-const safe = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const FORBIDDEN = /[^\t\n\r\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
+const safe = (s: string) => s.replace(FORBIDDEN, '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const area = (els: El[]) =>
   grow(
     union(

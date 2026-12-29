@@ -9,10 +9,12 @@ import { editor } from './app/world';
 import { copyHere, cycle, group, selectAll, sprout } from './editor/arrange';
 import { COLORS, fontsHere, type Color } from './look';
 import { get, set, type Panel, type Tool } from './state';
-export interface Command {
+export interface Shortcut {
   name: string;
   keys: string;
   section?: Section;
+}
+export interface Command extends Shortcut {
   run(e?: KeyboardEvent): unknown;
   when?: () => boolean;
   hide?: boolean;
@@ -49,7 +51,7 @@ const fontCommand = (name: string, keys: string, group: 'Handwritten' | 'Sans' |
     if (get().picked?.words) peek('font');
   },
 });
-export const COMMANDS: Command[] = [
+export const COMMANDS: (Command | Shortcut)[] = [
   tool('Select', 'V', 'select', '1'),
   tool('Rectangle', 'R', 'rectangle', '2'),
   tool('Diamond', 'D', 'diamond', '3'),
@@ -158,12 +160,12 @@ export const COMMANDS: Command[] = [
   fontCommand('Sans', 'Alt A', 'Sans'),
   fontCommand('Serif', 'Alt R', 'Serif'),
   fontCommand('Mono', 'Alt X', 'Mono'),
-  { name: 'Smaller', keys: '[', section: 'Text', hide: true, run() {} },
-  { name: 'Larger', keys: ']', section: 'Text', hide: true, run() {} },
+  { name: 'Smaller', keys: '[', section: 'Text' },
+  { name: 'Larger', keys: ']', section: 'Text' },
   { name: 'Undo', keys: 'Ctrl Z', section: 'Edit', run: () => undo() },
   { name: 'Redo', keys: 'Ctrl Y', section: 'Edit', run: () => redo() },
-  { name: 'Copy', keys: 'Ctrl C', section: 'Edit', hide: true, run() {} },
-  { name: 'Paste', keys: 'Ctrl V', section: 'Edit', hide: true, run() {} },
+  { name: 'Copy', keys: 'Ctrl C', section: 'Edit' },
+  { name: 'Paste', keys: 'Ctrl V', section: 'Edit' },
   { name: 'Duplicate', keys: 'Ctrl D', section: 'Edit', when: some, run: () => copyHere(editor, 20, 20) },
   { name: 'Group or ungroup', keys: 'Ctrl G', section: 'Edit', when: some, run: () => group(editor) },
   {
@@ -178,7 +180,7 @@ export const COMMANDS: Command[] = [
   { name: 'Delete', keys: 'Delete', section: 'Edit', when: () => some() || wall(), run: () => erase() },
   { name: 'Next shape', keys: 'Tab', section: 'Edit', when: page, run: () => cycle(editor, 1) },
   { name: 'Add a joined shape', keys: 'Ctrl Arrow', section: 'Edit', when: some, run: () => sprout(editor, 1, 0) },
-  { name: 'Resize', keys: 'Ctrl Shift Arrow', section: 'Edit', hide: true, run() {} },
+  { name: 'Resize', keys: 'Ctrl Shift Arrow', section: 'Edit' },
   { name: 'Tidy', keys: 'Alt Z', section: 'Edit', when: () => page() || wall(), run: () => arrange() },
   { name: 'More', keys: 'Alt Y', section: 'Edit', when: some, run: () => toggle('more') },
   { name: 'All pages', keys: '`', section: 'Pages and view', run: () => overview() },
@@ -203,7 +205,7 @@ export const COMMANDS: Command[] = [
       if (page() || chosen().length) set({ panel: 'tags' });
     },
   },
-  { name: 'Search', keys: 'Ctrl K', also: '/', section: 'Pages and view', hide: false, run: () => toggle('search') },
+  { name: 'Search', keys: 'Ctrl K', also: '/', section: 'Pages and view', run: () => toggle('search') },
   { name: 'Share', keys: 'Alt U', section: 'Pages and view', when: page, run: () => toggle('share') },
   { name: 'Comment', keys: 'Alt C', section: 'Pages and view', when: page, run: () => comment() },
   {
@@ -236,7 +238,8 @@ export const COMMANDS: Command[] = [
   { name: 'Send to back', keys: 'Alt [', section: 'Edit', when: some, run: () => order(false) },
   { name: 'Delete this page', keys: '', when: page, run: () => removePage() },
 ];
-export const byName = (name: string) => COMMANDS.find(c => c.name === name)!;
+export const runs = (c: Command | Shortcut): c is Command => 'run' in c;
+export const byName = (name: string) => COMMANDS.find(c => c.name === name) as Command;
 const mac = /Mac|iP(hone|ad|od)/.test(navigator.platform);
 export const label = (keys: string) =>
   mac ? keys.replace('Ctrl', '⌘').replace('Alt', '⌥').replace('Shift', '⇧') : keys;

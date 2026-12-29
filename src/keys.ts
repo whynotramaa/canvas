@@ -3,7 +3,7 @@ import { back, walk } from './app/navigate';
 import { enter } from './app/overview';
 import { editor, run } from './app/world';
 import { cycle, insert, nudge, sprout, stretch } from './editor/arrange';
-import { ARROWS, byName, COMMANDS, type Command } from './commands';
+import { ARROWS, byName, COMMANDS, runs, type Command } from './commands';
 import { get } from './state';
 
 const page = () => get().mode === 'page';
@@ -21,7 +21,7 @@ const CODES: Record<string, string> = {
 };
 const table = new Map<string, Command>();
 for (const c of COMMANDS) {
-  if (!c.keys || (c.hide && c.name !== 'Close or stop') || c.keys.endsWith('Arrow')) continue;
+  if (!runs(c) || !c.keys || (c.hide && c.name !== 'Close or stop') || c.keys.endsWith('Arrow')) continue;
   const parts = c.keys.split(' '),
     key = parts.pop()!;
   if ('+/?#'.includes(key)) continue;

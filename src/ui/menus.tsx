@@ -109,7 +109,7 @@ export function Keys() {
                       .map(k => (
                         <kbd key={k}>{k}</kbd>
                       ))}
-                    {c.also && (
+                    {'also' in c && c.also && (
                       <>
                         <span>or</span>
                         <kbd>{c.also}</kbd>

@@ -11,7 +11,7 @@ import {
 import { newPage, openPage, revive } from '../app/pages';
 import { thumbUrl } from '../app/thumbs';
 import { pages, run, when } from '../app/world';
-import { COMMANDS } from '../commands';
+import { COMMANDS, runs } from '../commands';
 import { set, use } from '../state';
 import { Card, Svg } from './parts';
 
@@ -112,6 +112,7 @@ function addCommands(hits: Hit[], t: string) {
   for (const c of COMMANDS)
     if (
       hits.length < WITH_COMMANDS &&
+      runs(c) &&
       !c.hide &&
       c.name !== 'Search' &&
       (c.find ?? c.name).toLowerCase().includes(t) &&

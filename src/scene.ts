@@ -4,6 +4,14 @@ import { bounds, grow, overlaps, pad } from './geom';
 
 type Source = 'local' | 'remote' | 'load';
 type Entry = Map<string, { before?: El; after: El }>;
+interface Step {
+  changes: Entry;
+  run?: object;
+  at: number;
+}
+const STEPS = 200,
+  HELD = 200_000,
+  RUN_GAP = 600;
 const CELL = 400;
 export const uid = () => crypto.randomUUID().replaceAll('-', '').slice(0, 20);
 export const nonce = () => (Math.random() * 2 ** 31) | 0;
@@ -57,8 +65,8 @@ export class Scene {
   private at = new Map<string, [number, number, number, number] | null>();
   private top = 0;
   private open: Entry | null = null;
-  private past: Entry[] = [];
-  private future: Entry[] = [];
+  private past: Step[] = [];
+  private future: Step[] = [];
   follow: (changes: [El | undefined, El][]) => El[] = () => [];
   onChange: (dirty: Box[], els: El[], source: Source) => void = () => {};
   onSelect: () => void = () => {};
@@ -199,7 +207,7 @@ export class Scene {
     this.onChange(dirty, els, source);
   }
 
-  update(els: El[]) {
+  update(els: El[], run?: object) {
     if (!els.length) return;
     const solo = !this.open;
     if (solo) this.begin();
@@ -218,28 +226,43 @@ export class Scene {
       batch = this.follow(changes).filter(el => !done.has(el.id));
       for (const el of batch) done.add(el.id);
     }
-    if (solo) this.end();
+    if (solo) this.end(run);
   }
-  patch(ids: Iterable<string>, change: (el: El) => Partial<El> | null) {
+  patch(ids: Iterable<string>, change: (el: El) => Partial<El> | null, run?: object) {
     const out: El[] = [];
     for (const id of ids) {
       const el = this.get(id),
         next = el && change(el);
       if (next) out.push(bump(el!, next));
     }
-    this.update(out);
+    this.update(out, run);
   }
   begin() {
     this.open ??= new Map();
   }
-  end() {
+  end(run?: object) {
     if (this.open?.size) {
-      this.past.push(this.open);
-      if (this.past.length > 200) this.past.shift();
+      this.record(this.open, run);
       this.future = [];
     }
     this.open = null;
     this.onSelect();
+  }
+  private record(changes: Entry, run?: object) {
+    const at = Date.now(),
+      last = this.past.at(-1);
+    if (run && last?.run === run && at - last.at < RUN_GAP) {
+      for (const [id, change] of changes) {
+        const held = last.changes.get(id);
+        if (held) held.after = change.after;
+        else last.changes.set(id, change);
+      }
+      last.at = at;
+    } else this.past.push({ changes, run, at });
+    let from = this.past.length - 1,
+      held = this.past[from]!.changes.size;
+    while (from > 0 && this.past.length - from < STEPS && (held += this.past[from - 1]!.changes.size) <= HELD) from--;
+    this.past.splice(0, from);
   }
   cancel() {
     const entry = this.open;
@@ -261,17 +284,17 @@ export class Scene {
     this.onSelect();
   }
   undo() {
-    const entry = this.past.pop();
-    if (entry) {
-      this.future.push(entry);
-      this.restore(entry, 'before');
+    const step = this.past.pop();
+    if (step) {
+      this.future.push({ ...step, at: 0 });
+      this.restore(step.changes, 'before');
     }
   }
   redo() {
-    const entry = this.future.pop();
-    if (entry) {
-      this.past.push(entry);
-      this.restore(entry, 'after');
+    const step = this.future.pop();
+    if (step) {
+      this.past.push(step);
+      this.restore(step.changes, 'after');
     }
   }
   receive(els: El[]) {

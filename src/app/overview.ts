@@ -73,7 +73,7 @@ const cover = (camera: View, card: El): Spot => {
   const z = Math.max(camera.w / card.width, camera.h / card.height);
   return [card.x + card.width / 2 - camera.w / z / 2, card.y + card.height / 2 - camera.h / z / 2, z];
 };
-function layPhone() {
+export function layPhone() {
   const w = (view.w - 32) / 2,
     h = (w * CARD[1]) / CARD[0],
     list = inOrder(),
@@ -118,7 +118,7 @@ export function enter(el: El) {
     snap = el.customData?.snap;
   if (page) run(() => leave(page));
   else if (snap === 'now') run(() => openPage(pageId));
-  else if (snap) preview(snap);
+  else if (snap) run(() => preview(snap));
 }
 export const chosen = () =>
   shown

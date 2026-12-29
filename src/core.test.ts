@@ -3,7 +3,8 @@ import { expect, test } from 'bun:test';
 import { merge, withIndexes } from './scene';
 import { route, type Port } from './route';
 import { opener, keyFrom, Link, seal, secret, type Hooks, type Message } from './sync';
-import { create } from './files';
+import { create, parse, serialize } from './files';
+import { fromPeer } from './clean';
 
 const el = (id: string, version: number, versionNonce = 0) => ({ id, version, versionNonce }) as El;
 const side = (box: Box, s: 0 | 1 | 2 | 3): Port => ({
@@ -185,6 +186,49 @@ test('a message that fails is reported once and does not stop later ones', async
   await settle();
   expect(taken).toEqual(['good']);
   expect(log).toEqual(['joining', 'on', 'fail false']);
+});
+test('a legal file keeps every value through opening and saving', async () => {
+  globalThis.location ??= { origin: 'http://localhost' } as Location;
+  const source = await Bun.file('check/sample.excalidraw').json(),
+    doc = parse(JSON.stringify(source)),
+    saved = JSON.parse(serialize(doc.elements, doc.files, doc.background, doc.rest));
+  for (const el of source.elements.filter((e: El) => !e.isDeleted))
+    expect(saved.elements.find((e: El) => e.id === el.id)).toMatchObject(el);
+});
+test('bad fields fall back, unknown ones stay, and bad peer elements are dropped', () => {
+  const bad = {
+      id: 'a',
+      type: 'text',
+      version: 3,
+      text: 'hi',
+      originalText: 5,
+      boundElements: 1,
+      groupIds: ['g', 7],
+      fontSize: 'big',
+      notes: {},
+      startBinding: { elementId: 2 },
+      customData: { font: 4, mine: true },
+      theirs: { deep: 1 },
+    },
+    [got] = fromPeer(bad);
+  expect(got).toMatchObject({
+    boundElements: null,
+    groupIds: ['g'],
+    notes: [],
+    startBinding: null,
+    theirs: { deep: 1 },
+  });
+  expect(got).not.toHaveProperty('originalText');
+  expect(got).not.toHaveProperty('fontSize');
+  expect(got!.customData).toEqual({ mine: true });
+  for (const broken of [null, 'x', { ...bad, id: 5 }, { ...bad, version: '3' }]) expect(fromPeer(broken)).toEqual([]);
+});
+test('a full room is reported and not joined again', async () => {
+  const { socket, log } = await room();
+  (socket as unknown as { onclose: (e: { code: number }) => void }).onclose({ code: 4002 });
+  await Bun.sleep(1200);
+  expect(log).toEqual(['joining', 'full']);
+  expect(Socket.last).toBe(socket);
 });
 test('an exported picture cannot be made to carry markup or remote links', async () => {
   globalThis.document ??= {

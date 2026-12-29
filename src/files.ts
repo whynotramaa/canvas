@@ -1,6 +1,6 @@
 import type { El, FileData } from './types';
 import { nonce, uid, withIndexes } from './scene';
-import { stroke } from './look';
+import { BLANK, clean, isRecord } from './clean';
 
 interface Doc {
   elements: El[];
@@ -8,28 +8,6 @@ interface Doc {
   background: string;
   rest: Record<string, unknown>;
 }
-const BLANK = {
-  x: 0,
-  y: 0,
-  width: 0,
-  height: 0,
-  angle: 0,
-  strokeColor: stroke('ink'),
-  backgroundColor: 'transparent',
-  fillStyle: 'solid',
-  strokeWidth: 2,
-  strokeStyle: 'solid',
-  roughness: 1,
-  opacity: 100,
-  groupIds: [],
-  frameId: null,
-  roundness: null,
-  version: 1,
-  isDeleted: false,
-  boundElements: null,
-  link: null,
-  locked: false,
-} satisfies Partial<El>;
 export const create = (type: string, props: Partial<El>): El =>
   ({
     ...BLANK,
@@ -42,40 +20,6 @@ export const create = (type: string, props: Partial<El>): El =>
     groupIds: [],
     ...props,
   }) as El;
-const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
-const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
-function clean(raw: unknown): El | null {
-  if (!isRecord(raw) || typeof raw.type !== 'string' || raw.type === 'selection') return null;
-  const el: El = {
-    ...BLANK,
-    seed: 1,
-    versionNonce: 0,
-    updated: 0,
-    index: '',
-    ...raw,
-    type: raw.type,
-    id: typeof raw.id === 'string' && raw.id ? raw.id : uid(),
-  };
-  el.x = num(raw.x, 0);
-  el.y = num(raw.y, 0);
-  el.width = num(raw.width, 0);
-  el.height = num(raw.height, 0);
-  el.angle = num(raw.angle, 0);
-  el.opacity = num(raw.opacity, 100);
-  el.strokeWidth = num(raw.strokeWidth, 2);
-  el.version = num(raw.version, 1);
-  if (!Array.isArray(raw.groupIds)) el.groupIds = [];
-  if (raw.type === 'arrow' || raw.type === 'line' || raw.type === 'freedraw') {
-    if (
-      !Array.isArray(raw.points) ||
-      !raw.points.every((p: unknown) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]))
-    )
-      return null;
-    if (!raw.points.length) return null;
-  }
-  if (raw.type === 'text' && typeof raw.text !== 'string') return null;
-  return el;
-}
 export function parse(text: string): Doc {
   let raw: unknown;
   try {

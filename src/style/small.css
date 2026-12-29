@@ -114,6 +114,9 @@
   }
 }
 @media (max-width: 360px) {
+  .strip:has(h1) .pair .b:last-child {
+    display: none;
+  }
   .name .i {
     display: none;
   }

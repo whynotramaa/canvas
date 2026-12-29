@@ -1,8 +1,8 @@
 import { paper, theme } from '../look';
 import { get, set } from '../state';
 import { editor, ground, images, pages, renderer, world, pageId } from './world';
-import { drawThumb, loadThumbs, thumbStamps } from './thumbs';
-import { snaps } from './history';
+import { loadThumbs, thumbStamps } from './thumbs';
+import { drawSnaps } from './history';
 
 const media = matchMedia('(prefers-color-scheme: dark)');
 export function flipTheme() {
@@ -26,7 +26,8 @@ function retheme(dark: boolean) {
   ground(page?.background ?? '#ffffff');
   thumbStamps.clear();
   for (const id of pages.keys()) images.delete('page:' + id);
-  if (mode === 'history') for (const v of snaps()) images.set('snap:' + v.id, drawThumb(v.elements, v.background));
+  for (const id of ['now', ...world.versions.map(v => v.id)]) images.delete('snap:' + id);
+  if (mode === 'history') drawSnaps();
   renderer.redraw();
   editor.text.place();
   if (mode === 'overview') void loadThumbs();

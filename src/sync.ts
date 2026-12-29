@@ -21,7 +21,7 @@ export interface Hooks {
   take(m: Message, live: boolean): void;
   peer(id: number, p: Peer | null): void;
   people(n: number): void;
-  status(s: 'joining' | 'on' | 'lost' | 'gone'): void;
+  status(s: 'joining' | 'on' | 'lost' | 'gone' | 'full'): void;
   fail(locked: boolean): void;
   all(): Message;
 }
@@ -187,8 +187,8 @@ export class Link {
     ws.onclose = e => {
       if (this.ws !== ws || this.closed) return;
       this.ready = false;
-      if (e.code === 4001) {
-        this.hooks.status('gone');
+      if (e.code === 4001 || e.code === 4002) {
+        this.hooks.status(e.code === 4001 ? 'gone' : 'full');
         return;
       }
       this.hooks.status('lost');

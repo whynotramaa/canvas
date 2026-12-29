@@ -65,7 +65,7 @@ export function Head() {
     <header className="strip">
       <Title />
       <div className="grow" />
-      {page && <Undo cls="phone pair" />}
+      {(page || mode === 'overview') && <Undo cls="phone pair" />}
       {mode === 'overview' && (
         <button className="card b text wide" title={`Tidy (${label('Alt Z')})`} onClick={fire('Tidy')}>
           Tidy

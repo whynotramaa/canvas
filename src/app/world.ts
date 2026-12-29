@@ -15,7 +15,7 @@ interface World {
   link: Link | null;
   wallSpot: Spot | null;
   previewed: Version | null;
-  versions: Version[];
+  versions: Pick<Version, 'id' | 'at'>[];
   pointer: Pt | null;
 }
 export const pages = new Map<string, Page>();

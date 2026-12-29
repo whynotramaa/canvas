@@ -1,6 +1,6 @@
 import type { Box, El, Pt } from '../types';
 import type { Page } from '../store';
-import { bump, uid } from '../scene';
+import { merge, bump, uid } from '../scene';
 import { bounds, overlaps } from '../geom';
 import { create } from '../files';
 import * as store from '../store';
@@ -27,7 +27,7 @@ import {
   visit,
 } from './world';
 import { fetchImages, release } from './media';
-import { flush, loaded, pageWords, savePageChange, trackVersions } from './saving';
+import { flush, loaded, pageWords, savePageChange, trackVersions, unsavedOn } from './saving';
 import { leaveThumb } from './thumbs';
 import { connect, disconnect, sendMeta } from './share';
 
@@ -45,11 +45,15 @@ function expired(page: Page, els: El[]) {
 }
 async function read(id: string, mine: number) {
   await flush();
-  const stored = id === pageId ? null : await store.elements(id);
+  const pending = unsavedOn(id),
+    stored = id === pageId ? null : await store.elements(id);
   if (mine !== visit) return;
   editor.stop();
   editor.text.finish();
-  return stored ?? [...scene.byId.values()];
+  if (!stored) return [...scene.byId.values()];
+  const all = new Map(stored.map(el => [el.id, el]));
+  for (const el of merge(all, pending)) all.set(el.id, el);
+  return [...all.values()];
 }
 export async function openPage(id: string, find?: string) {
   if (!pages.has(id)) return;

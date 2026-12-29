@@ -60,7 +60,8 @@ function wire(board: Scene, camera: View) {
   board.follow = follow(board);
   board.onSelect = () => {
     if (shown !== board) return;
-    set({ picked: get().mode === 'page' ? editor.style.summary() : null, undo: board.canUndo, redo: board.canRedo });
+    const past = get().mode === 'overview' ? wall : board;
+    set({ picked: get().mode === 'page' ? editor.style.summary() : null, undo: past.canUndo, redo: past.canRedo });
     renderer.touch();
   };
   camera.onChange = () => {

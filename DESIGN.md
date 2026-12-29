@@ -12,7 +12,7 @@ The interface is black and white, so the drawing holds all the colour.
 
 ## Borders
 
-Every card has a 1px border in one flat gray. There are no shadows, gradients, dotted outlines or darker edges.
+Every card has a 1px border in one flat gray. Cards have no shadows, gradients, dotted outlines or darker edges.
 
 ## Layout
 
@@ -56,7 +56,7 @@ Haffer, Matter, Apple Garamond and Behind The Nineties load from the computer, n
 - Undo, menu, chevrons, plus and minus come from Lucide (ISC). The rest are drawn for Canvas. Copy the SVG into the source, so no icon package loads.
 - Icons are drawn on a 24px grid with round corners and ends, and shown at 20px.
 - One icon has one meaning. Never use a sparkles icon.
-- Toolbar buttons show the icon with its key below it. The tooltip gives the name.
+- Toolbar buttons show the icon alone. The tooltip gives the name and the key.
 
 ## Buttons and corners
 

@@ -1,9 +1,10 @@
 import type { El } from '../types';
+import type { Scene } from '../scene';
 import { get, say, set } from '../state';
 import { remove, reveal } from '../editor/arrange';
-import { editor, fitted, renderer, scene, wall, pageId, shown } from './world';
+import { aside, editor, fitted, renderer, scene, wall, pageId, shown } from './world';
 import { openPage } from './pages';
-import { leave, showTag } from './overview';
+import { layPhone, leave, showTag } from './overview';
 import { versions } from './history';
 
 export async function back() {
@@ -22,7 +23,6 @@ export async function back() {
     return;
   }
   if (mode === 'preview') {
-    set({ mode: 'page' });
     await versions();
     return;
   }
@@ -71,24 +71,25 @@ export function zoomTo(z: number) {
   camera.zoom(z / camera.z);
 }
 export const fit = () => editor.view.glide(fitted(shown, editor.view, shown === scene ? 2 : 1));
-export function undo() {
-  if (get().mode === 'page' || get().mode === 'overview') {
-    editor.stop();
-    shown.undo();
+function rewrite(change: (on: Scene) => void) {
+  const { mode } = get();
+  if (mode !== 'page' && mode !== 'overview') return;
+  change(mode === 'overview' ? wall : shown);
+  if (mode === 'overview' && shown === aside) {
+    layPhone();
+    renderer.refresh();
   }
 }
-export function redo() {
-  if (get().mode === 'page' || get().mode === 'overview') shown.redo();
+export function undo() {
+  editor.stop();
+  rewrite(on => on.undo());
 }
+export const redo = () => rewrite(on => on.redo());
 export function erase() {
   if (get().mode === 'overview') {
-    const n = shown.selected.size;
-    if (shown === wall) wall.patch(wall.selected, () => ({ isDeleted: true }));
-    if (n)
-      say(
-        n > 1
-          ? `Deleted ${n} pages. Press Ctrl Z to bring them back.`
-          : 'Deleted the page. Press Ctrl Z to bring it back.',
-      );
+    const ids = [...shown.selected].filter(id => wall.get(id)),
+      n = ids.length;
+    rewrite(on => on.patch(ids, () => ({ isDeleted: true })));
+    if (n) say(n > 1 ? `Deleted ${n} pages. Undo brings them back.` : 'Deleted the page. Undo brings it back.');
   } else if (get().mode === 'page') remove(editor);
 }

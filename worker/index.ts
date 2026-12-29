@@ -7,6 +7,8 @@ interface Env {
 const MAX_MESSAGE = 1_000_000,
   MAX_ROOM = 60_000_000,
   MAX_PEOPLE = 50,
+  CROWDED_ROOM = MAX_ROOM * 0.8,
+  HARD_ROOM = MAX_ROOM * 2,
   COMPACT_AFTER = 200;
 const digest = async (s: string) =>
   [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))]
@@ -85,6 +87,7 @@ CREATE TABLE IF NOT EXISTS parts(n INTEGER PRIMARY KEY AUTOINCREMENT, conn INTEG
       last = seq;
     }
     server.send(frame(3, last));
+    if (this.ctx.storage.sql.databaseSize > CROWDED_ROOM) server.send(frame(4, last));
     this.tell(frame(6, this.people().length));
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -100,7 +103,8 @@ CREATE TABLE IF NOT EXISTS parts(n INTEGER PRIMARY KEY AUTOINCREMENT, conn INTEG
       this.tell(frame(1, conn, message.slice(1)), ws);
       return;
     }
-    if (this.ctx.storage.sql.databaseSize > MAX_ROOM) {
+    const size = this.ctx.storage.sql.databaseSize;
+    if (size > (kind === 2 ? HARD_ROOM : MAX_ROOM)) {
       ws.close(4002, 'room full');
       return;
     }
@@ -110,7 +114,7 @@ CREATE TABLE IF NOT EXISTS parts(n INTEGER PRIMARY KEY AUTOINCREMENT, conn INTEG
       this.tell(frame(0, seq, blob), ws);
       const { low } = this.sql.exec<{ low: number }>('SELECT MIN(seq) low FROM log').one(),
         n = seq - low + 1;
-      if (n >= COMPACT_AFTER && !(n % 50)) ws.send(frame(4, seq));
+      if ((n >= COMPACT_AFTER && !(n % 50)) || (size > CROWDED_ROOM && !(n % 10))) ws.send(frame(4, seq));
     } else if (kind === 2) {
       const upto = view.getUint32(1),
         last = view.getUint8(5);

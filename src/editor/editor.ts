@@ -55,7 +55,7 @@ export class Editor {
     host.addEventListener('pointermove', e => this.hover(e));
     host.addEventListener('pointerup', e => this.up(e));
     host.addEventListener('pointercancel', e => {
-      this.touchesAt.delete(e.pointerId);
+      this.lift(e.pointerId);
       this.stop();
     });
     host.addEventListener('dblclick', e => this.twice(e));
@@ -208,12 +208,14 @@ export class Editor {
     if (this.pinAt(p)) return 'pointer';
     if (this.hit(p)) return page ? 'move' : 'pointer';
   }
+  private lift(id: number) {
+    this.touchesAt.delete(id);
+    if (this.touchesAt.size < 2) this.pinch = null;
+  }
   private up(e: PointerEvent) {
-    this.touchesAt.delete(e.pointerId);
-    if (this.pinch) {
-      if (this.touchesAt.size < 2) this.pinch = null;
-      if (this.touchesAt.size) return;
-    }
+    const pinched = this.pinch;
+    this.lift(e.pointerId);
+    if (pinched && this.touchesAt.size) return;
     const act = this.act;
     this.act = null;
     act?.up(this.at(e), e);
@@ -259,13 +261,17 @@ export class Editor {
       return el.containerId ? (this.scene.get(el.containerId) ?? el) : el;
     }
   }
-  whole(el: El): string[] {
-    const group = el.groupIds.at(-1);
-    if (!group || this.inGroup === group) return [el.id];
-    return this.scene
-      .list()
-      .filter(o => o.groupIds.includes(group) && !o.containerId)
-      .map(o => o.id);
+  whole(...els: El[]): string[] {
+    const groups = new Set<string>(),
+      ids: string[] = [];
+    for (const el of els) {
+      const group = el.groupIds.at(-1);
+      if (group && this.inGroup !== group) groups.add(group);
+      else ids.push(el.id);
+    }
+    if (groups.size)
+      for (const o of this.scene.list()) if (!o.containerId && o.groupIds.some(g => groups.has(g))) ids.push(o.id);
+    return ids;
   }
   closure(ids: Iterable<string>) {
     const all = new Set<string>(),
@@ -279,11 +285,10 @@ export class Editor {
     return all;
   }
   kids(ids: Set<string>) {
-    const frames = [...ids].filter(id => this.scene.get(id)?.type === 'frame');
-    if (!frames.length) return ids;
+    const frames = new Set([...ids].filter(id => this.scene.get(id)?.type === 'frame'));
+    if (!frames.size) return ids;
     const out = new Set(ids);
-    for (const el of this.scene.list())
-      if (el.frameId && frames.includes(el.frameId) && !el.containerId) out.add(el.id);
+    for (const el of this.scene.list()) if (el.frameId && frames.has(el.frameId) && !el.containerId) out.add(el.id);
     return out;
   }
 

@@ -1,8 +1,8 @@
 import type { Box, El } from './types';
 import type { Scene } from './scene';
 import type { View } from './view';
-import { css } from './look';
-import { overlaps, trace, corners, union } from './geom';
+import { overlaps, union } from './geom';
+import { drawGhost, ghostOf, type Ghost } from './ghost';
 import { paint, type Env } from './paint';
 
 const MARGIN = 256,
@@ -21,12 +21,6 @@ interface Job {
   ids: string[] | null;
   i: number;
 }
-interface Ghost {
-  paths: [Path2D, string][];
-  dx: number;
-  dy: number;
-}
-
 export class Renderer {
   lifted = new Set<string>();
   editing: string | null = null;
@@ -164,17 +158,8 @@ export class Renderer {
   }
   haunt(ids: Iterable<string>) {
     const all = [...ids],
-      paths = new Map<string, Path2D>();
-    for (const id of all) {
-      const el = this.scene.get(id);
-      if (!el) continue;
-      let path = paths.get(el.strokeColor);
-      if (!path) paths.set(el.strokeColor, (path = new Path2D()));
-      const line = el.points ? trace(el) : corners(el);
-      line.forEach((p, i) => (i ? path.lineTo(el.x + p[0], el.y + p[1]) : path.moveTo(el.x + p[0], el.y + p[1])));
-      if (!el.points) path.closePath();
-    }
-    this.ghost = { paths: [...paths].map(([c, p]) => [p, c]), dx: 0, dy: 0 };
+      els = all.map(id => this.scene.get(id)).filter(el => !!el);
+    this.ghost = ghostOf(els);
     for (const id of all) this.lifted.add(id);
     this.refresh();
   }
@@ -221,7 +206,7 @@ export class Renderer {
     return x < slack || y < slack || w - x - v.w < slack || h - y - v.h < slack || s > 3;
   }
   private start(whole: boolean) {
-    const { front: front, back: back, view: view, dpr } = this,
+    const { front, back, view, dpr } = this,
       scale = view.z * dpr,
       W = back.canvas.width,
       H = back.canvas.height;
@@ -256,7 +241,7 @@ export class Renderer {
   }
   private step(budget: number) {
     const job = this.job!,
-      { back: back } = this,
+      { back } = this,
       scale = back.z * this.dpr,
       deadline = performance.now() + budget,
       ctx = back.ctx;
@@ -302,7 +287,7 @@ export class Renderer {
     this.patches = [];
     if (this.job) this.late.push(...boxes);
     if (boxes.length > 6) boxes = [union(boxes)];
-    const { front: front } = this,
+    const { front } = this,
       scale = front.z * this.dpr,
       W = front.canvas.width,
       H = front.canvas.height,
@@ -333,7 +318,7 @@ export class Renderer {
   }
   private drawOver() {
     this.overDirty = false;
-    const { octx: ctx, view: view, dpr } = this,
+    const { octx: ctx, view, dpr } = this,
       scale = view.z * dpr;
     const used = this.ghost !== null || this.lifted.size > 0 || this.busy();
     if (!used && !this.inked) return;
@@ -341,15 +326,8 @@ export class Renderer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, this.over.width, this.over.height);
-    if (this.ghost) {
-      const g = this.ghost;
-      ctx.setTransform(scale, 0, 0, scale, (g.dx - view.x) * scale, (g.dy - view.y) * scale);
-      ctx.lineWidth = (1.5 / scale) * dpr;
-      for (const [path, color] of g.paths) {
-        ctx.strokeStyle = css(color);
-        ctx.stroke(path);
-      }
-    } else if (this.lifted.size) {
+    if (this.ghost) drawGhost(ctx, this.ghost, view, dpr);
+    else if (this.lifted.size) {
       const area = view.area(),
         ids = [...this.lifted]
           .filter(id => this.scene.box.has(id))

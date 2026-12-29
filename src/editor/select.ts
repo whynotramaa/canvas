@@ -85,12 +85,12 @@ function boxing(ed: Editor, p: Pt, add: boolean): Act {
   return {
     move: q => {
       ed.marquee = extent([p, q]);
-      const ids = new Set(before);
-      for (const id of ed.scene.near(ed.marquee)) {
-        const el = ed.scene.get(id)!;
-        if (!el.locked && !el.containerId && el.type !== 'comment' && contains(ed.marquee, bounds(el)))
-          for (const g of el.groupIds.length ? ed.whole(el) : [id]) ids.add(g);
-      }
+      const area = ed.marquee,
+        caught = ed.scene
+          .near(area)
+          .map(id => ed.scene.get(id)!)
+          .filter(el => !el.locked && !el.containerId && el.type !== 'comment' && contains(area, bounds(el))),
+        ids = new Set([...before, ...ed.whole(...caught)]);
       if (ids.size !== ed.scene.selected.size || [...ids].some(id => !ed.scene.selected.has(id))) ed.scene.select(ids);
       ed.renderer.touch();
     },

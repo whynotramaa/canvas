@@ -1,6 +1,7 @@
 import type { El } from '../types';
 import type { Page } from '../store';
 import type { Hooks, Message, Meta } from '../sync';
+import { fromPeer } from '../clean';
 import { COLORS, swatch, theme, UI, type Color } from '../look';
 import * as store from '../store';
 import { get, say, set } from '../state';
@@ -93,13 +94,16 @@ function takeMeta(page: Page, meta: Meta) {
 function take(page: Page, message: Message) {
   if (pageId !== page.id) return;
   if (message.files) {
-    for (const f of message.files) if (f.dataURL?.startsWith('data:image/')) files.set(f.id, f);
-    void keepFiles(message.files).catch(() => {});
-    images.size && message.files.forEach(f => images.delete(f.id));
+    const pictures = message.files.filter(
+      f => typeof f?.id === 'string' && typeof f.dataURL === 'string' && f.dataURL.startsWith('data:image/'),
+    );
+    for (const f of pictures) files.set(f.id, f);
+    void keepFiles(pictures).catch(() => {});
+    for (const f of pictures) images.delete(f.id);
     fetchImages(scene.list());
   }
   if (message.els) {
-    const got = scene.receive(message.els);
+    const got = scene.receive(message.els.flatMap(fromPeer));
     fetchImages(got);
   }
   if (message.meta && message.meta.at > (page.named ?? page.created)) takeMeta(page, message.meta);
@@ -120,6 +124,13 @@ function hooks(page: Page): Hooks {
         say('This link no longer works. The page is still saved in this browser.', true);
         delete page.room;
         void store.savePage(page);
+        world.link?.close();
+        world.link = null;
+        set({ shared: 'off', people: 0 });
+        return;
+      }
+      if (status === 'full') {
+        say('The shared page is full. Your changes stay in this browser and are not sent.', true);
         world.link?.close();
         world.link = null;
         set({ shared: 'off', people: 0 });

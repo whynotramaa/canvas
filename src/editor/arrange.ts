@@ -133,6 +133,7 @@ export function nudge(ed: Editor, dx: number, dy: number) {
       );
     }),
     el => ({ x: el.x + dx, y: el.y + dy }),
+    ed.scene.selected,
   );
 }
 export function sprout(ed: Editor, dx: number, dy: number) {
